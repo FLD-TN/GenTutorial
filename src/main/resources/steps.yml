@@ -8,7 +8,7 @@
 #   menus: tên menu (tiêu đề chứa chữ này) tính là đã mở (type OPEN_MENU); commands: lệnh tính là đã làm (type COMMAND)
 #   done-title / done-subtitle: title riêng khi xong bước (không có = không hiện)
 # type:
-#   CLAN (có bang) | TELEPORT (tự dịch chuyển tới cube trống) | CORE (bang có Lõi Core) |
+#   CLAN (có bang) | TELEPORT (tự dịch chuyển tới cube trống) | CORE (bang có Lõi Cube) |
 #   ITEMS (kind: GENERATOR / PROTECTION, đủ amount trong túi + đã đặt) | PLACE_GENS | PICKUP (nhặt đồ máy) |
 #   SELL (bán đồ máy) | GEN_MENU (mở menu Generators) | GEN_UPGRADE | OPEN_MENU | WALL | BEACON | COMMAND |
 #   GEAR (kiếm, cúp, 4 món giáp) | ENCHANT (group: SWORD / PICKAXE / ARMOR, enchant) | EVENT (event: tín hiệu) |
@@ -52,7 +52,7 @@ steps:
     chat:
       - '&d&lBANG HỘI &7| &fBang hội là nhóm của bạn. Cả bang dùng chung căn cứ và Generators.'
       - '&d&lBANG HỘI &7| &fChơi một mình? Cứ lập bang cho riêng bạn, mời bạn bè sau.'
-      - '&d&lBANG HỘI &7| &fGõ &a/clan&f, bấm &aTạo bang hội &fvà nhập tên. Lập bang được tặng &b1 Lõi Core&f.'
+      - '&d&lBANG HỘI &7| &fGõ &a/clan&f, bấm &aTạo bang hội &fvà nhập tên. Lập bang được tặng &b1 Lõi Cube&f.'
   cube:
     type: TELEPORT
     line: 'Tới &bCube &fcủa bạn'
@@ -62,12 +62,12 @@ steps:
       - '&b&lCUBE &7| &fBản đồ chia thành các &bCube &f16x16x16. Chiếm một Cube, nó thành &acăn cứ &fcủa bang.'
   core:
     type: CORE
-    line: 'Đặt &bLõi Core'
-    bossbar: 'Đặt &bLõi Core &fvào &eô đang phát sáng&f!'
-    subtitle: 'Lõi Core trong túi: chuột phải vào &eô phát sáng'
+    line: 'Đặt &bLõi Cube'
+    bossbar: 'Đặt &bLõi Cube &fvào &eô đang phát sáng&f!'
+    subtitle: 'Lõi Cube trong túi: chuột phải vào &eô phát sáng'
     chat:
-      - '&b&lLÕI CORE &7| &fLõi Core chiếm Cube này cho bang. Chỉ bang bạn được xây ở đây.'
-      - '&b&lLÕI CORE &7| &fMất Lõi Core = Generators trong Cube có thể bị cướp. Hãy bảo vệ nó!'
+      - '&b&lLÕI CUBE &7| &fLõi Cube chiếm Cube này cho bang. Chỉ bang bạn được xây ở đây.'
+      - '&b&lLÕI CUBE &7| &fMất Lõi Cube = Generators trong Cube có thể bị cướp. Hãy bảo vệ nó!'
     done-title: '&a&lĐÃ CHIẾM CUBE!'
     done-subtitle: '&fTiếp theo: mua Generators'
   buy-gens:
@@ -87,7 +87,7 @@ steps:
     bossbar: 'Đặt %progress% &aGenerators &fvào &eô phát sáng&f!'
     subtitle: 'Chuột phải vào các &eô phát sáng'
     chat:
-      - '&a&lGENERATORS &7| &fĐặt máy quanh Lõi Core, cách lõi 1 block. Mỗi Cube đặt được 8 máy.'
+      - '&a&lGENERATORS &7| &fĐặt máy quanh Lõi Cube, cách lõi 1 block. Mỗi Cube đặt được 8 máy.'
   pickup:
     type: PICKUP
     line: 'Nhặt &ađồ máy rơi'

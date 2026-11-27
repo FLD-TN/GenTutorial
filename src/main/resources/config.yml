@@ -9,7 +9,7 @@ auto-start:
   # chờ bao nhiêu giây sau khi vào mới bắt đầu
   delay-seconds: 3
 
-# Tạo bang (bang chỉ có 1 người, chưa có cube) = tặng 1 Lõi Core. Mỗi người 1 lần mỗi mùa.
+# Tạo bang (bang chỉ có 1 người, chưa có cube) = tặng 1 Lõi Cube. Mỗi người 1 lần mỗi mùa.
 core-gift: true
 
 # Tìm cube trống để dịch chuyển người mới tới (bước "Tới cube của bạn"): cube chưa có chủ, chiếm được,
@@ -18,7 +18,7 @@ cube-finder:
   attempts-per-tick: 25
   max-ticks: 40
 
-# Bố trí quanh Lõi Core (block tính từ lõi): Generators vòng cách lõi 1 block, tường vòng cách lõi 2 block cao 2,
+# Bố trí quanh Lõi Cube (block tính từ lõi): Generators vòng cách lõi 1 block, tường vòng cách lõi 2 block cao 2,
 # Điểm hồi sinh đặt chéo cạnh lõi.
 layout:
   generator-ring: 2

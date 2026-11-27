@@ -347,7 +347,7 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
         }
     }
 
-    /** Owner 27/11/2026: a new clan (one member, no cube) gets 1 Lõi Core, once per player per season. */
+    /** Owner 27/11/2026: a new clan (one member, no cube) gets 1 Lõi Cube, once per player per season. */
     private void coreGifts() {
         if (!cfg.bool("core-gift", true)) return;
         GenCorePlugin core = GenCorePlugin.instance();
