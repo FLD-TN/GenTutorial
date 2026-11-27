@@ -96,7 +96,10 @@ final class Session {
                 Text.color(fill(s, s.str("subtitle", ""))),
                 Title.Times.times(Duration.ofMillis(250), Duration.ofMillis(4500), Duration.ofMillis(500))));
         // blank lines around the explanation so it stands apart from players' chat (owner 27/11/2026)
-        List<String> chat = s.list("chat");
+        List<String> chat = new ArrayList<>(s.list("chat"));
+        // what to do now, with the command (owner 27/11/2026: the title / bossbar may be missed)
+        String hint = s.str("hint", "");
+        if (!hint.isEmpty()) chat.add(Text.fill(plugin.msg().str("chat-hint", "&e&lCẦN LÀM &7| &f%hint%"), "hint", hint));
         if (!chat.isEmpty()) {
             int pad = Math.max(0, plugin.cfg().integer("chat-padding", 2));
             for (int i = 0; i < pad; i++) player.sendMessage(net.kyori.adventure.text.Component.empty());
