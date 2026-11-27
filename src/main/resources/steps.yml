@@ -5,7 +5,9 @@
 #   line: dòng trên scoreboard; bossbar: chữ bossbar; subtitle: phụ đề title lúc bắt đầu bước
 #   chat: dòng giải thích gửi vào chat lúc bắt đầu bước; hint: dòng 'cần làm gì / gõ lệnh gì' ngay dưới (messages.yml chat-hint)
 #   highlight: ô menu có tên chứa chữ này sẽ sáng lên; highlight-materials: ô có loại item này sáng lên
-#   focus: true = các ô khác trong menu tạm tối đi, chỉ ô cần bấm sáng (menu của GenCore)
+#   focus: true = menu tối đi, khung vàng ở ô cần bấm (pack hướng dẫn)
+#   highlight-inventory: loại item trong túi người chơi cần bấm (menu Phù phép), khung vàng qua pack
+#   stand-spot: true (COMMAND) = phải đứng vào ô có viền xanh trong căn cứ khi gõ lệnh
 #   menus: tên menu (tiêu đề chứa chữ này) tính là đã mở (type OPEN_MENU); commands: lệnh tính là đã làm (type COMMAND)
 #   done-title / done-subtitle: title riêng khi xong bước (không có = không hiện)
 # type:
@@ -171,10 +173,11 @@ steps:
       - '&b&lĐIỂM HỒI SINH &7| &fChết xong bạn hồi sinh tại Điểm hồi sinh, không phải ở spawn.'
   home-set:
     type: COMMAND
-    hint: 'Đứng trong căn cứ và gõ &a/clan sethome'
+    hint: 'Đứng vào &eô có viền xanh &ftrong căn cứ rồi gõ &a/clan sethome'
     commands: ['clan sethome', 'clans sethome', 'c sethome', 'banghoi sethome']
+    stand-spot: true
     line: 'Đặt &dnhà bang hội'
-    bossbar: 'Gõ &a/clan sethome &fđể đặt nhà bang tại đây!'
+    bossbar: 'Đứng vào &eô có viền xanh &fvà gõ &a/clan sethome&f!'
     subtitle: 'Gõ &a/clan sethome'
     chat:
       - '&d&lNHÀ BANG &7| &fNhà bang giúp cả bang về căn cứ nhanh bằng &a/clan home&f.'
@@ -206,6 +209,8 @@ steps:
     type: OPEN_MENU
     hint: 'Gõ &a/enchants &fđể mở menu Phù phép'
     menus: ['Phù phép', 'Chọn vật phẩm', 'Chọn phù phép']
+    highlight-inventory: [WOODEN_SWORD]
+    focus: true
     line: 'Mở menu &5Phù phép'
     bossbar: 'Gõ &a/enchants &fđể mở menu &5Phù phép&f!'
     subtitle: 'Gõ &a/enchants'
@@ -213,35 +218,38 @@ steps:
       - '&5&lPHÙ PHÉP &7| &fPhù phép làm đồ mạnh hơn. Lần này cấp đầu của mỗi món &amiễn phí&f.'
   ench-sword:
     type: ENCHANT
-    hint: 'Gõ &a/enchants&f, chọn kiếm, nâng &5Sắc bén &fcấp 1 &a(miễn phí)'
+    hint: 'Gõ &a/enchants&f, bấm kiếm trong túi, chọn &#FF5555Sharpness &frồi cấp &#FF5555I &a(miễn phí)'
     group: SWORD
     enchant: sharpness
-    line: 'Phù phép &fSắc bén &fcho kiếm'
-    bossbar: 'Chọn &akiếm &fvà nâng &5Sắc bén &fcấp 1 &7(miễn phí)'
-    subtitle: 'Kiếm: &5Sắc bén &fcấp 1'
-    highlight: ['Sharpness', 'Sắc bén']
-    highlight-materials: [WOODEN_SWORD]
+    line: 'Phù phép &#FF5555Sharpness &fcho kiếm'
+    bossbar: 'Bấm &akiếm gỗ &ftrong túi, chọn &#FF5555Sharpness &fcấp &#FF5555I &7(miễn phí)'
+    subtitle: 'Kiếm: &#FF5555Sharpness I'
+    highlight: ['Sharpness I -', '=Sharpness I']
+    highlight-inventory: [WOODEN_SWORD, STONE_SWORD, IRON_SWORD, GOLDEN_SWORD, COPPER_SWORD, DIAMOND_SWORD, NETHERITE_SWORD]
+    focus: true
   ench-armor:
     type: ENCHANT
-    hint: 'Gõ &a/enchants&f, nâng &5Bảo vệ &fcấp 1 cho từng món giáp &a(miễn phí)'
+    hint: 'Gõ &a/enchants&f, bấm từng món giáp trong túi, chọn &#4F86E8Protection &frồi cấp &#4F86E8I &a(miễn phí)'
     group: ARMOR
     enchant: protection
     amount: 4
-    line: 'Phù phép &fBảo vệ &fcho giáp'
-    bossbar: 'Nâng &5Bảo vệ &fcấp 1 cho cả 4 món giáp %progress% &7(miễn phí)'
-    subtitle: 'Giáp: &5Bảo vệ &fcấp 1'
-    highlight: ['Protection', 'Bảo vệ']
-    highlight-materials: [LEATHER_HELMET, LEATHER_CHESTPLATE, LEATHER_LEGGINGS, LEATHER_BOOTS]
+    line: 'Phù phép &#4F86E8Protection &fcho giáp'
+    bossbar: 'Từng món giáp: &#4F86E8Protection &fcấp &#4F86E8I %progress% &7(miễn phí)'
+    subtitle: 'Giáp: &#4F86E8Protection I &fcho cả 4 món'
+    highlight: ['Protection I -', '=Protection I']
+    highlight-inventory: [LEATHER_HELMET, LEATHER_CHESTPLATE, LEATHER_LEGGINGS, LEATHER_BOOTS]
+    focus: true
   ench-pickaxe:
     type: ENCHANT
-    hint: 'Gõ &a/enchants&f, chọn cúp, nâng &5Hiệu suất &fcấp 1 &a(miễn phí)'
+    hint: 'Gõ &a/enchants&f, bấm cúp trong túi, chọn &#7CFC9AEfficiency &frồi cấp &#7CFC9AI &a(miễn phí)'
     group: PICKAXE
     enchant: efficiency
-    line: 'Phù phép &fHiệu suất &fcho cúp'
-    bossbar: 'Chọn &acúp &fvà nâng &5Hiệu suất &fcấp 1 &7(miễn phí)'
-    subtitle: 'Cúp: &5Hiệu suất &fcấp 1'
-    highlight: ['Efficiency', 'Hiệu suất']
-    highlight-materials: [WOODEN_PICKAXE]
+    line: 'Phù phép &#7CFC9AEfficiency &fcho cúp'
+    bossbar: 'Bấm &acúp &ftrong túi, chọn &#7CFC9AEfficiency &fcấp &#7CFC9AI &7(miễn phí)'
+    subtitle: 'Cúp: &#7CFC9AEfficiency I'
+    highlight: ['Efficiency I -', '=Efficiency I']
+    highlight-inventory: [WOODEN_PICKAXE, STONE_PICKAXE, IRON_PICKAXE, GOLDEN_PICKAXE, COPPER_PICKAXE, DIAMOND_PICKAXE, NETHERITE_PICKAXE]
+    focus: true
 
   # ---------------------------------------------------------------- Phần thưởng
   playtime-open:

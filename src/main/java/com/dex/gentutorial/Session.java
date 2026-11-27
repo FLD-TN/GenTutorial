@@ -101,7 +101,7 @@ final class Session {
         String hint = s.str("hint", "");
         if (!hint.isEmpty()) chat.add(Text.fill(plugin.msg().str("chat-hint", "&e&lCẦN LÀM &7| &f%hint%"), "hint", hint));
         if (!chat.isEmpty()) {
-            int pad = Math.max(0, plugin.cfg().integer("chat-padding", 2));
+            int pad = Math.max(0, plugin.cfg().integer("chat-padding", 3));
             for (int i = 0; i < pad; i++) player.sendMessage(net.kyori.adventure.text.Component.empty());
             for (String line : chat) player.sendMessage(Text.color(line));
             for (int i = 0; i < pad; i++) player.sendMessage(net.kyori.adventure.text.Component.empty());
@@ -132,12 +132,18 @@ final class Session {
         String[] p = what.split(":");
         if (p.length < 2) return;
         String group = group(p[1]);
-        // owner 27/11/2026: count what is bought / enchanted now, not what the inventory already held (kits, OP)
-        if (s.type().equals("GEAR") && p[0].equals("shop-buy") && GEAR.contains(group)) groups.add(group);
-        if (s.type().equals("ENCHANT") && p[0].equals("enchant") && p.length >= 3
-                && p[2].equalsIgnoreCase(s.str("enchant", "sharpness")) && groupOf(s).contains(group)) {
-            groups.add(group);
-        }
+        // owner 27/11/2026: count what is bought / enchanted during the tutorial (any step: an enchant done early
+        // counts later), never what the inventory already held (kits, OP)
+        if (p[0].equals("shop-buy") && GEAR.contains(group)) plugin.data().add(id, "did", "buy:" + group);
+        if (p[0].equals("enchant") && p.length >= 3) plugin.data().add(id, "did", "enchant:" + group + ":" + p[2].toLowerCase(Locale.ROOT));
+    }
+
+    /** Whether a group was bought (GEAR) / enchanted with the step's enchant (ENCHANT) during the tutorial. */
+    boolean done(Steps.Step s, String group) {
+        List<String> did = plugin.data().list(id, "did");
+        if (s.type().equals("GEAR")) return did.contains("buy:" + group);
+        if (s.type().equals("ENCHANT")) return did.contains("enchant:" + group + ":" + s.str("enchant", "sharpness").toLowerCase(Locale.ROOT));
+        return false;
     }
 
     static final List<String> GEAR = List.of("SWORD", "PICKAXE", "HELMET", "CHESTPLATE", "LEGGINGS", "BOOTS");
@@ -197,7 +203,27 @@ final class Session {
         String l = line.toLowerCase(Locale.ROOT).trim();
         for (String c : s.list("commands")) {
             String cc = c.toLowerCase(Locale.ROOT).trim();
-            if (l.equals(cc) || l.startsWith(cc + " ")) flag = true;
+            if (!l.equals(cc) && !l.startsWith(cc + " ")) continue;
+            // owner 27/11/2026: /clan sethome on the marked spot of the base
+            BlockPos spot = s.c().bool("stand-spot", false) ? standSpot() : null;
+            if (spot != null && (!spot.world().equals(player.getWorld().getName())
+                    || spot.center().distanceSquared(player.getLocation().add(0, 0.5, 0)) > 2.6)) {
+                plugin.send(player, "stand-not-here");
+                return;
+            }
+            flag = true;
+        }
+    }
+
+    /** Where to stand for /clan sethome (layout.home-offset from the core). */
+    BlockPos standSpot() {
+        BlockPos core = corePos();
+        if (core == null) return null;
+        List<String> o = plugin.cfg().list("layout.home-offset");
+        try {
+            return core.offset(Integer.parseInt(o.get(0).trim()), Integer.parseInt(o.get(1).trim()), Integer.parseInt(o.get(2).trim()));
+        } catch (RuntimeException ex) {
+            return core.offset(-1, 0, -1);
         }
     }
 
@@ -226,6 +252,13 @@ final class Session {
         if (done) {
             plugin.advance(this);
             return;
+        }
+        if ((s.type().equals("OPEN_MENU") || s.type().equals("COMMAND")) && !flag) {
+            var top = player.getOpenInventory().getTopInventory();
+            if (top.getType() != org.bukkit.event.inventory.InventoryType.CRAFTING) {
+                onMenuOpened(net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText()
+                        .serialize(player.getOpenInventory().title()), top.getHolder(false));
+            }
         }
         updateBoard(s, p);
         if (hidden) return;
@@ -382,11 +415,15 @@ final class Session {
 
     /** Material groups held or worn: sword, pickaxe, helmet, chestplate, leggings, boots. */
     private int gear() {
-        return groups.size();
+        int n = 0;
+        for (String g : GEAR) if (done(step(), g)) n++;
+        return n;
     }
 
     private int[] enchanted(Steps.Step s) {
-        return new int[]{groups.size(), groupOf(s).size()};
+        int n = 0;
+        for (String g : groupOf(s)) if (done(s, g)) n++;
+        return new int[]{n, groupOf(s).size()};
     }
 
     // ------------------------------------------------------------------ base positions
@@ -577,7 +614,19 @@ final class Session {
             }
             case "WARZONE_DROPS" -> {
                 Location t = plugin.nearestMapGen(player.getLocation());
-                if (t != null) visuals.arrow("mapgen", t.getBlock().getLocation(), 2.0);
+                if (t != null) {
+                    visuals.arrow("mapgen", t.getBlock().getLocation(), plugin.cfg().num("warzone-guide.arrow-height", 4.0),
+                            plugin.cfg().num("warzone-guide.arrow-scale", 10.0));
+                }
+            }
+            case "COMMAND" -> {
+                BlockPos spot = s.c().bool("stand-spot", false) ? standSpot() : null;
+                if (spot != null && spot.block() != null) {
+                    visuals.ghost("stand", spot.block().getLocation(), Material.GLASS);
+                    visuals.text("stand-text", spot.block().getLocation(), plugin.cfg().num("visuals.place-text-height", 1.15),
+                            plugin.cfg().str("visuals.stand-text", "&e&lĐỨNG Ở ĐÂY") + "\n" + plugin.cfg().str("visuals.place-pointer", "&7▼"),
+                            plugin.cfg().num("visuals.place-text-scale", 2.2));
+                }
             }
             default -> {
             }

@@ -12,7 +12,7 @@ auto-start:
   delay-seconds: 3
 
 # Số dòng trống trước và sau các dòng giải thích trong chat (để không lẫn với chat của người khác)
-chat-padding: 2
+chat-padding: 3
 
 # Tạo bang (bang chỉ có 1 người, chưa có cube) = tặng 1 Lõi Cube. Mỗi người 1 lần mỗi mùa.
 core-gift: true
@@ -30,12 +30,15 @@ layout:
   wall-ring: 3
   wall-height: 2
   beacon-offset: [1, 0, 1]
+  # chỗ đứng gõ /clan sethome (bước đặt nhà bang)
+  home-offset: [-1, 0, -1]
 
 # Hình chỉ dẫn (chỉ người học thấy)
 visuals:
   place-text: '&e&lĐẶT Ở ĐÂY'
   # dòng dưới chữ: mũi tam giác chỉ xuống ô cần đặt ('' = không có)
   place-pointer: '&7▼'
+  stand-text: '&e&lĐỨNG Ở ĐÂY'
   place-text-scale: 2.2
   # độ cao chữ tính từ đáy ô cần đặt
   place-text-height: 1.15
@@ -67,6 +70,11 @@ highlight:
     minus-1: '-1'
     set-1: 'Đặt thành 1'
     confirm: 'Xác nhận'
+  # Hộp "Bạn chắc chứ?" (mua 1 món, đặt Lõi Cube): ô đồng ý
+  confirm-material: LIME_CONCRETE
+  # Món cần bấm ở trang khác: nút trang
+  next-page: 'Trang sau'
+  previous-page: 'Trang trước'
   skip-titles: ['Túi', 'Kho', 'Rương', 'Vault']
 
 # Món miễn phí trong lúc học (1 lần mỗi người, mãi mãi; học lại cũng không có thêm)
@@ -88,6 +96,9 @@ free:
 warzone-guide:
   actionbar: '&f%arrow% &e%blocks% block &7- &aGenerators gần nhất'
   trail: true
+  # mũi tên trên Generators gần nhất (to, cao để nhìn từ xa)
+  arrow-scale: 10.0
+  arrow-height: 4.0
 
 # Warzone: world tính là warzone (bước tới warzone + nhặt đồ). Generators trên map đọc từ GenEvents
 # (mapgens.yml + config.yml map-gens).

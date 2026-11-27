@@ -26,6 +26,11 @@ shown: '&#7CFC9A✔ Đã hiện lại bảng hướng dẫn.'
 not-running: '&#FF6B6B✘ Bạn không ở trong hướng dẫn.'
 finished: '&#7CFC9A✔ Bạn đã hoàn thành hướng dẫn! Nhận &a$%money% &#7CFC9Avà quà khởi đầu.'
 finished-skipped: '&#FFD166(!) Bạn đã xong hướng dẫn. Vì có bước bỏ qua nên không có phần thưởng cuối.'
+stand-not-here: '&#FF6B6B✘ Hãy đứng vào ô có viền xanh trong căn cứ rồi gõ lại &f/clan sethome'
+# Lời kết sau khi học xong (có dòng trống trước / sau như các dòng hướng dẫn)
+finished-chat:
+  - '&6&lGENPVP &7| &fHãy bắt đầu hành trình của bạn với khởi đầu mới.'
+  - '&6&lGENPVP &7| &fBắt đầu xây dựng bang hội, chiêu mộ những người mới để trở nên mạnh nhất.'
 free-used: '&#7CFC9A✔ Miễn phí (hướng dẫn): &f%item%'
 core-gift: '&#7CFC9A✔ Lập bang thành công! Bạn được tặng &b1 Lõi Cube&#7CFC9A.'
 cube-found: '&#7CFC9A✔ Đã đưa bạn tới một Cube trống. Đặt Lõi Cube để chiếm Cube này!'

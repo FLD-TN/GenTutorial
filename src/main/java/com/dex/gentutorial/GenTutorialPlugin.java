@@ -173,6 +173,7 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
         data.set(u, "state", "running");
         data.set(u, "step", steps.all.get(0).id());
         data.set(u, "skipped", null);
+        data.set(u, "did", null);
         data.set(u, "started", stamp());
         data.set(u, "finished", null);
         Session s = new Session(this, p, 0);
@@ -255,6 +256,7 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
         // skipped steps = no reward (owner 27/11/2026: skip het thi tu chiu)
         if (!data.list(u, "skipped").isEmpty()) {
             send(p, "finished-skipped");
+            finishChat(p);
             return;
         }
         double money = cfg.num("finish.money", 5000);
@@ -263,6 +265,17 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
             Bukkit.dispatchCommand(Bukkit.getConsoleSender(), Text.fill(c, "player", p.getName()));
         }
         send(p, "finished", "money", com.dex.gencore.util.Numbers.grouped((long) money));
+        finishChat(p);
+    }
+
+    /** The closing words (owner 27/11/2026), with the blank lines of the tutorial chat. */
+    private void finishChat(Player p) {
+        List<String> lines = msg.list("finished-chat");
+        if (lines.isEmpty()) return;
+        int pad = Math.max(0, cfg.integer("chat-padding", 3));
+        for (int i = 0; i < pad; i++) p.sendMessage(net.kyori.adventure.text.Component.empty());
+        for (String l : lines) p.sendMessage(Text.color(l));
+        for (int i = 0; i < pad; i++) p.sendMessage(net.kyori.adventure.text.Component.empty());
     }
 
     /** Admin: marks the tutorial done without the reward. */
@@ -281,6 +294,7 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
         data.set(u, "state", "running");
         data.set(u, "step", steps.all.isEmpty() ? null : steps.all.get(0).id());
         data.set(u, "skipped", null);
+        data.set(u, "did", null);
         data.set(u, "hidden", null);
         data.set(u, "cube", null);
         data.set(u, "started", stamp());
@@ -357,64 +371,76 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
             Inventory top = view.getTopInventory();
             boolean menu = top.getType() != InventoryType.CRAFTING && top.getType() != InventoryType.PLAYER;
             if (!menu) continue;
-            List<String> names = st == null || s.hidden ? List.of() : new ArrayList<>(st.list("highlight"));
-            List<String> mats = st == null || s.hidden ? List.of() : new ArrayList<>(st.list("highlight-materials"));
+            Object holder = top.getHolder(false);
+            String holderName = holder == null ? "" : holder.getClass().getSimpleName();
+            List<String> names = new ArrayList<>();
+            List<String> mats = new ArrayList<>();
+            List<String> inv = new ArrayList<>();
             if (st != null && !s.hidden) {
+                names.addAll(st.list("highlight"));
+                mats.addAll(st.list("highlight-materials"));
+                inv.addAll(st.list("highlight-inventory"));
+                boolean guided = !names.isEmpty() || !mats.isEmpty() || !inv.isEmpty() || st.type().equals("CORE");
                 // bought already (Điểm hồi sinh in the bag): no more pointing at the shop
                 String unless = st.str("highlight-unless-kind", "");
                 if (!unless.isEmpty() && s.countKind(unless) > 0) {
                     names.clear();
                     mats.clear();
+                    guided = false;
                 }
                 // gear / enchant: only what is still missing
-                if (st.type().equals("GEAR") || st.type().equals("ENCHANT")) mats.removeIf(m -> s.groups.contains(Session.group(m)));
-                // the shop's quantity menu: the +1 / +10 / 64 / confirm button to press, never the item shown in it
-                if (top.getHolder(false) != null && top.getHolder(false).getClass().getSimpleName().equals("QuantityMenu")) {
+                if (st.type().equals("GEAR") || st.type().equals("ENCHANT")) {
+                    mats.removeIf(m -> s.done(st, Session.group(m)));
+                    inv.removeIf(m -> s.done(st, Session.group(m)));
+                }
+                if (holderName.equals("QuantityMenu")) {
+                    // the shop's quantity menu: +1 / +10 / 64 / confirm, never the item shown in it
                     names.clear();
                     mats.clear();
-                    String button = quantityButton(s, top.getHolder(false));
+                    inv.clear();
+                    String button = guided ? quantityButton(s, holder) : null;
                     if (button != null) names.add("=" + button);
+                } else if (holderName.equals("ConfirmMenu")) {
+                    // "Bạn chắc chứ?": the yes button
+                    names.clear();
+                    mats.clear();
+                    inv.clear();
+                    if (guided && s.remaining() > 0) mats.add(cfg.str("highlight.confirm-material", "LIME_CONCRETE"));
+                } else if (st.type().equals("ENCHANT")) {
+                    // the item shown in the enchant menu is already done: point at the next one in the bag
+                    for (ItemStack it : top.getContents()) {
+                        if (it != null && st.list("highlight-inventory").contains(it.getType().name())
+                                && s.done(st, Session.group(it.getType().name()))) {
+                            names.clear();
+                            break;
+                        }
+                    }
                 }
             }
             String title = PlainTextComponentSerializer.plainText().serialize(view.title()).toLowerCase(Locale.ROOT);
             boolean skip = false;
             for (String t : cfg.list("highlight.skip-titles")) if (!t.isBlank() && title.contains(t.toLowerCase(Locale.ROOT))) skip = true;
-            int first = -1;
-            if (!skip && (!names.isEmpty() || !mats.isEmpty())) {
-                for (int i = 0; i < top.getSize(); i++) {
-                    ItemStack it = top.getItem(i);
-                    if (it == null || it.getType().isAir() || !it.hasItemMeta()) continue;
-                    ItemMeta meta = it.getItemMeta();
-                    boolean marked = meta.getPersistentDataContainer().has(markKey, PersistentDataType.BYTE);
-                    boolean hit = marked || mats.contains(it.getType().name());
-                    if (!hit && meta.hasDisplayName() && meta.displayName() != null) {
-                        String name = PlainTextComponentSerializer.plainText().serialize(meta.displayName()).toLowerCase(Locale.ROOT);
-                        for (String n : names) {
-                            if (n.startsWith("=")) {
-                                if (name.trim().equals(n.substring(1).toLowerCase(Locale.ROOT).trim())) hit = true;
-                            } else if (!n.isBlank() && name.contains(n.toLowerCase(Locale.ROOT))) {
-                                hit = true;
-                            }
-                        }
+            int first = skip ? -1 : light(top, names, mats);
+            // the item to pick in the player's bag (enchant menu), shown through the pack overlay only
+            int bottom = -1;
+            if (!skip && first < 0 && !inv.isEmpty()) {
+                ItemStack[] bag = s.player.getInventory().getStorageContents();
+                for (int i = 0; i < bag.length && i < 36; i++) {
+                    if (bag[i] != null && inv.contains(bag[i].getType().name())) {
+                        bottom = i;
+                        break;
                     }
-                    if (!hit) continue;
-                    if (first < 0) first = i;
-                    if (marked) continue;
-                    ItemStack lit = it.clone();
-                    ItemMeta m = lit.getItemMeta();
-                    m.setEnchantmentGlintOverride(true);
-                    List<net.kyori.adventure.text.Component> lore = m.lore() == null ? new ArrayList<>() : new ArrayList<>(m.lore());
-                    lore.add(net.kyori.adventure.text.Component.empty());
-                    lore.add(Text.color(cfg.str("highlight.lore", "&e&l[Bấm vào đây]")));
-                    m.lore(lore);
-                    m.getPersistentDataContainer().set(markKey, PersistentDataType.BYTE, (byte) 1);
-                    lit.setItemMeta(m);
-                    top.setItem(i, lit);
                 }
             }
+            // what to press is on another page: the page arrow
+            if (!skip && first < 0 && bottom < 0 && (!names.isEmpty() || !mats.isEmpty()) && holder instanceof com.dex.gencore.gui.Gui) {
+                first = light(top, List.of(cfg.str("highlight.next-page", "Trang sau")), List.of());
+                if (first < 0) first = light(top, List.of(cfg.str("highlight.previous-page", "Trang trước")), List.of());
+            }
             // the overlay in the title (pack players, chest menus of 1-6 rows)
-            boolean want = first >= 0 && st != null && st.c().bool("focus", false) && cfg.bool("highlight.focus", true)
-                    && hasPack(s.player) && top.getType() == InventoryType.CHEST && top.getSize() % 9 == 0;
+            boolean want = (first >= 0 || bottom >= 0) && st != null && st.c().bool("focus", false)
+                    && cfg.bool("highlight.focus", true) && hasPack(s.player)
+                    && top.getType() == InventoryType.CHEST && top.getSize() % 9 == 0;
             String cur = view.getTitle();
             String plain = cur;
             int a = cur.indexOf(FOCUS_START);
@@ -423,10 +449,54 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
             String next = plain;
             if (want) {
                 int rows = top.getSize() / 9;
-                next = FOCUS_START + (char) (0xE100 + (rows - 1) * 64 + first) + FOCUS_END + plain;
+                char glyph = first >= 0 ? (char) (0xE100 + (rows - 1) * 64 + first) : (char) (0xE500 + (rows - 1) * 64 + bottom);
+                next = FOCUS_START + glyph + FOCUS_END + plain;
             }
             if (!next.equals(cur)) view.setTitle(next);
         }
+    }
+
+    /** Glints the slots matching the names / materials (a name starting with = must match whole); first slot or -1. */
+    private int light(Inventory top, List<String> names, List<String> mats) {
+        if (names.isEmpty() && mats.isEmpty()) return -1;
+        int first = -1;
+        int exact = -1;
+        for (int i = 0; i < top.getSize(); i++) {
+            ItemStack it = top.getItem(i);
+            if (it == null || it.getType().isAir() || !it.hasItemMeta()) continue;
+            ItemMeta meta = it.getItemMeta();
+            boolean hit = mats.contains(it.getType().name());
+            boolean whole = false;
+            if (!hit && meta.hasDisplayName() && meta.displayName() != null) {
+                String name = PlainTextComponentSerializer.plainText().serialize(meta.displayName()).toLowerCase(Locale.ROOT).trim();
+                for (String n : names) {
+                    if (n.startsWith("=")) {
+                        if (name.equals(n.substring(1).toLowerCase(Locale.ROOT).trim())) {
+                            hit = true;
+                            whole = true;
+                        }
+                    } else if (!n.isBlank() && name.contains(n.toLowerCase(Locale.ROOT))) {
+                        hit = true;
+                    }
+                }
+            }
+            if (!hit) continue;
+            if (first < 0) first = i;
+            if (whole && exact < 0) exact = i;
+            if (meta.getPersistentDataContainer().has(markKey, PersistentDataType.BYTE)) continue;
+            ItemStack lit = it.clone();
+            ItemMeta m = lit.getItemMeta();
+            m.setEnchantmentGlintOverride(true);
+            List<net.kyori.adventure.text.Component> lore = m.lore() == null ? new ArrayList<>() : new ArrayList<>(m.lore());
+            lore.add(net.kyori.adventure.text.Component.empty());
+            lore.add(Text.color(cfg.str("highlight.lore", "&e&l[Bấm vào đây]")));
+            m.lore(lore);
+            m.getPersistentDataContainer().set(markKey, PersistentDataType.BYTE, (byte) 1);
+            lit.setItemMeta(m);
+            top.setItem(i, lit);
+        }
+        // a whole-name match (the level button "Sharpness I") goes before a partial one (the enchant "Sharpness I - VI")
+        return exact >= 0 ? exact : first;
     }
 
     /**

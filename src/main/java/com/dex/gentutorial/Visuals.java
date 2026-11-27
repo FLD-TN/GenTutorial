@@ -136,8 +136,12 @@ final class Visuals {
 
     /** A big arrow bobbing above a block position. */
     void arrow(String key, Location block, double height) {
+        arrow(key, block, height, plugin.cfg().num("visuals.arrow-scale", 3.0));
+    }
+
+    void arrow(String key, Location block, double height, double scale) {
         Location at = block.clone().add(0.5, height, 0.5);
-        float f = (float) plugin.cfg().num("visuals.arrow-scale", 3.0);
+        float f = (float) scale;
         TextDisplay d = keep(key, TextDisplay.class, at, t -> {
             t.setBillboard(Display.Billboard.CENTER);
             t.setSeeThrough(true);
