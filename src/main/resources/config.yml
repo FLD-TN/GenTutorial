@@ -1,8 +1,10 @@
 # GenTutorial - config.yml
 # Các bước và chữ của từng bước: steps.yml. Tin nhắn: messages.yml. Menu /huongdan: gui.yml.
 
-# Tự bắt đầu cho người lần đầu vào server. existing-players: true = cả người đã chơi trước khi cài plugin
-# (người chưa từng học / bỏ qua). Người nào cũng gõ /huongdan để bắt đầu được.
+# Tự bắt đầu cho người mới: người CHƯA CÓ trong plugins/GenTutorial/data.yml (không dựa vào playerdata của world,
+# đổi map không ảnh hưởng). Ai vào server cũng được ghi vào data.yml. Lần đầu cài plugin (chưa có data.yml): mọi người
+# đã từng vào server được ghi sẵn là not-started (người cũ, không tự học).
+# existing-players: true = người cũ (not-started) cũng tự bắt đầu khi vào. Ai cũng gõ /huongdan để bắt đầu được.
 auto-start:
   new-players: true
   existing-players: false

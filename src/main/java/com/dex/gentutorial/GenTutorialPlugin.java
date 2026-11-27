@@ -62,7 +62,20 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
     @Override
     public void onEnable() {
         markKey = new NamespacedKey(this, "hint");
+        boolean fresh = !new File(getDataFolder(), "data.yml").isFile();
         data.load();
+        // first start of the plugin: everybody who played before is an old player (not-started), not a newbie
+        if (fresh) {
+            int n = 0;
+            for (org.bukkit.OfflinePlayer op : Bukkit.getOfflinePlayers()) {
+                if (!op.hasPlayedBefore() && !op.isOnline()) continue;
+                data.set(op.getUniqueId(), "name", op.getName() == null ? "?" : op.getName());
+                data.set(op.getUniqueId(), "state", "not-started");
+                n++;
+            }
+            data.save();
+            getLogger().info("data.yml created: " + n + " players who played before are marked not-started");
+        }
         load();
         getServer().getScheduler().runTaskTimer(this, data::save, 200L, 200L);
         getServer().getPluginManager().registerEvents(this, this);
@@ -439,7 +452,8 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         Player p = event.getPlayer();
-        boolean first = !p.hasPlayedBefore();
+        // owner 27/11/2026: new = not in data.yml (not the world's playerdata, which a map change wipes)
+        boolean first = !data.known(p.getUniqueId());
         Bukkit.getScheduler().runTaskLater(this, () -> {
             if (!p.isOnline() || sessions.containsKey(p.getUniqueId())) return;
             UUID u = p.getUniqueId();
