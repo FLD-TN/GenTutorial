@@ -753,8 +753,16 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
                 }
             }
             default -> {
+                // owner 27/11/2026: one time only; finished = no more /huongdan, in progress = the menu
                 String st = state(p.getUniqueId());
-                if (s == null && (st == null || st.equals("not-started"))) start(p);
+                if ("done".equals(st)) {
+                    send(p, "already-done");
+                    return true;
+                }
+                if (s == null) {
+                    if ("running".equals(st)) resume(p);
+                    else start(p);
+                }
                 GuideMenu.open(this, p);
             }
         }
