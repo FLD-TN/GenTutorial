@@ -1,0 +1,22 @@
+name: GenTutorial
+version: '${version}'
+main: com.dex.gentutorial.GenTutorialPlugin
+api-version: '1.21'
+author: Dex
+description: GenPvP tutorial - hands-on first steps for new players (scoreboard, bossbar, glowing blocks, menu hints)
+depend: [GenCore]
+softdepend: [PlaceholderAPI, GenShop, GenEnchant, GenPlayTime, GenEvents, GenClans]
+
+commands:
+  huongdan:
+    description: Hướng dẫn người mới
+    usage: /huongdan [skip|off|on|again]
+    aliases: [guide, tutorial]
+  gentutorial:
+    description: GenTutorial admin
+    usage: /gentutorial <reload|start|reset|step|done> <người> [bước]
+
+permissions:
+  gentutorial.admin:
+    description: /gentutorial
+    default: op

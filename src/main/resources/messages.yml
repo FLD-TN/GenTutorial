@@ -1,0 +1,55 @@
+# GenTutorial - messages.yml
+prefix: '&8(&#E09A00&lG&#E6AA1C&le&#ECB938&ln&#F3C954&lP&#F9D870&lv&#FFE88C&lP&8) '
+
+# Title đầu mỗi bước (subtitle = subtitle của bước)
+step-title: '&a&lHƯỚNG DẪN'
+# Bossbar: %text% = bossbar của bước
+bossbar: '&a&lHƯỚNG DẪN &7| &f%text%'
+# %progress% trong chữ bước: (đã làm/cần)
+progress: '&a%done%&7/&a%need%'
+
+# Scoreboard (%gentutorial_line_1..10%): dòng xong / đang làm / chưa tới. %text% = line của bước, %progress% = (x/y)
+board:
+  done: '&a✔ &7%plain%'
+  current: '&e> &f%text% %progress%'
+  current-progress: '&7(%done%/%need%)'
+  pending: '&8- &7%plain%'
+  footer: '&7/huongdan skip &8- &7/huongdan off'
+
+started: '&#7CFC9A✔ Bắt đầu hướng dẫn! Gõ &f/huongdan &#7CFC9Ađể xem các bước.'
+skip-confirm: '&#FFD166(!) Gõ lại &f/huongdan skip &#FFD166trong 10 giây để bỏ bước này.'
+skipped: '&#FFD166(!) Đã bỏ qua bước: &f%step%'
+hidden: '&#BFC7D5Đã ẩn bảng hướng dẫn. Gõ &f/huongdan on &#BFC7D5để hiện lại.'
+shown: '&#7CFC9A✔ Đã hiện lại bảng hướng dẫn.'
+again: '&#7CFC9A✔ Làm lại hướng dẫn từ đầu.'
+not-running: '&#FF6B6B✘ Bạn không ở trong hướng dẫn. Gõ &f/huongdan again &#FF6B6Bđể học lại.'
+finished: '&#7CFC9A✔ Bạn đã hoàn thành hướng dẫn! Nhận &a$%money% &#7CFC9Avà quà khởi đầu.'
+free-used: '&#7CFC9A✔ Miễn phí (hướng dẫn): &f%item%'
+core-gift: '&#7CFC9A✔ Lập bang thành công! Bạn được tặng &b1 Lõi Core&#7CFC9A.'
+cube-found: '&#7CFC9A✔ Đã đưa bạn tới một Cube trống. Đặt Lõi Core để chiếm Cube này!'
+cube-none: '&#FF6B6B✘ Chưa tìm được Cube trống, thử lại sau 10 giây. Bạn cũng có thể tự đi tìm một Cube trống.'
+overview-done: '&#BFC7D5Xem bảng tổng quan Generators trên máy của bạn.'
+admin-help:
+  - '&#FFD166/gentutorial reload'
+  - '&#FFD166/gentutorial start <người> &7- bắt đầu hướng dẫn'
+  - '&#FFD166/gentutorial reset <người> &7- xoá tiến độ'
+  - '&#FFD166/gentutorial step <người> <mã bước> &7- chuyển tới bước'
+  - '&#FFD166/gentutorial done <người> &7- đánh dấu đã học xong (không thưởng)'
+admin-done: '&#7CFC9A✔ Xong: %player%'
+admin-bad: '&#FF6B6B✘ Sai người chơi hoặc mã bước'
+reloaded: '&#7CFC9A✔ Đã nạp lại GenTutorial'
+
+# Bảng tổng quan Generators (hiện trên máy vừa nâng cấp, %player%)
+overview:
+  - '&eChào mừng &6&l%player% &eđến với &6&lGenPvP&e!'
+  - ''
+  - '&fGenerators tạo ra thu nhập tự động.'
+  - '&fChuột phải vào đồ máy rơi ra để &ebán&f.'
+  - ''
+  - '&fMỗi Cube 16x16x16 đặt được &c8 &fGenerators.'
+  - '&fRank cao đặt được nhiều máy hơn &6(/shopxu)&f.'
+  - ''
+  - '&aNâng cấp &fGenerators bằng &eChuột phải &fvào máy.'
+
+# Hướng tới Generators gần nhất ở warzone (%direction% trong bossbar)
+direction: '&e%arrow% &f%blocks% block'

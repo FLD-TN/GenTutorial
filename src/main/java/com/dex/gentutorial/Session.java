@@ -1,0 +1,563 @@
+package com.dex.gentutorial;
+
+import com.dex.gencore.GenCorePlugin;
+import com.dex.gencore.api.GenMenuApi;
+import com.dex.gencore.item.GenItems;
+import com.dex.gencore.util.BlockPos;
+import com.dex.gencore.util.CubePos;
+import com.dex.gencore.util.Text;
+import com.dex.gencore.world.Cubes;
+import com.dex.gencore.world.Generators;
+import net.kyori.adventure.bossbar.BossBar;
+import net.kyori.adventure.title.Title;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Registry;
+import org.bukkit.World;
+import org.bukkit.enchantments.Enchantment;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * One player going through the tutorial: the step he is on, what it waits for (polled every half second, or flagged
+ * by events), and what he sees (bossbar, scoreboard lines through placeholders, titles, chat, world hints).
+ */
+final class Session {
+
+    private final GenTutorialPlugin plugin;
+    final Player player;
+    final UUID id;
+    int index;
+    boolean hidden;
+    private final Visuals visuals;
+    private final BossBar bar = BossBar.bossBar(net.kyori.adventure.text.Component.empty(), 0f, BossBar.Color.GREEN,
+            BossBar.Overlay.PROGRESS);
+    private boolean barShown;
+
+    // per step
+    private boolean flag;
+    private int counter;
+    private int lastDrops = -1;
+    private long droppedAt;
+    private Map<BlockPos, String> genTypes = new HashMap<>();
+    private int finderTicks;
+    private long nextFindAt;
+    long skipConfirmAt;
+    private int tick;
+
+    /** Board lines for the placeholders (read from any thread). */
+    volatile List<String> board = List.of();
+    volatile String boardTitle = "";
+
+    Session(GenTutorialPlugin plugin, Player player, int index) {
+        this.plugin = plugin;
+        this.player = player;
+        this.id = player.getUniqueId();
+        this.index = index;
+        this.visuals = new Visuals(plugin, player);
+        this.hidden = "1".equals(GenMenuApi.profile(id, "tutorial.hidden"));
+    }
+
+    Steps.Step step() {
+        List<Steps.Step> all = plugin.steps().all;
+        return index >= 0 && index < all.size() ? all.get(index) : null;
+    }
+
+    // ------------------------------------------------------------------ lifecycle
+
+    /** Shows the step: title, chat lines, resets what it counts. */
+    void begin(boolean announce) {
+        Steps.Step s = step();
+        if (s == null) return;
+        flag = false;
+        counter = 0;
+        lastDrops = count(GenItems.Kind.DROP);
+        droppedAt = 0;
+        genTypes = gens();
+        finderTicks = 0;
+        nextFindAt = 0;
+        GenMenuApi.profile(id, "tutorial.step", s.id());
+        if (!announce) return;
+        player.showTitle(Title.title(Text.color(plugin.msg().str("step-title", "&a&lHƯỚNG DẪN")),
+                Text.color(fill(s, s.str("subtitle", ""))),
+                Title.Times.times(Duration.ofMillis(250), Duration.ofMillis(3500), Duration.ofMillis(500))));
+        for (String line : s.list("chat")) player.sendMessage(Text.color(line));
+        player.playSound(player.getLocation(), org.bukkit.Sound.BLOCK_NOTE_BLOCK_PLING, 0.7f, 1.4f);
+    }
+
+    void end() {
+        visuals.clear();
+        if (barShown) player.hideBossBar(bar);
+        barShown = false;
+    }
+
+    void setHidden(boolean h) {
+        hidden = h;
+        GenMenuApi.profile(id, "tutorial.hidden", h ? "1" : null);
+        if (h) {
+            visuals.clear();
+            if (barShown) player.hideBossBar(bar);
+            barShown = false;
+        }
+    }
+
+    void onEvent(String what) {
+        Steps.Step s = step();
+        if (s == null) return;
+        if (s.type().equals("EVENT") && what.startsWith(s.str("event", "-"))) flag = true;
+    }
+
+    void onMenuOpened(String title, Object holder) {
+        Steps.Step s = step();
+        if (s == null) return;
+        String t = title.toLowerCase(Locale.ROOT);
+        switch (s.type()) {
+            case "GEN_MENU" -> {
+                if (holder instanceof com.dex.gencore.gui.GenMenu) flag = true;
+            }
+            case "OPEN_MENU", "COMMAND" -> {
+                for (String m : s.list("menus")) if (!m.isBlank() && t.contains(m.toLowerCase(Locale.ROOT))) flag = true;
+            }
+            default -> {
+            }
+        }
+    }
+
+    void onCommand(String line) {
+        Steps.Step s = step();
+        if (s == null || !s.type().equals("COMMAND")) return;
+        String l = line.toLowerCase(Locale.ROOT).trim();
+        for (String c : s.list("commands")) {
+            String cc = c.toLowerCase(Locale.ROOT).trim();
+            if (l.equals(cc) || l.startsWith(cc + " ")) flag = true;
+        }
+    }
+
+    void onDropped() {
+        droppedAt = System.currentTimeMillis();
+    }
+
+    void onWarzonePickup(int amount) {
+        Steps.Step s = step();
+        if (s != null && s.type().equals("WARZONE_DROPS")) counter += amount;
+    }
+
+    /** Re-shows title, chat and hints (menu click on the current chapter). */
+    void reshow() {
+        begin(true);
+    }
+
+    // ------------------------------------------------------------------ tick (every 10 ticks)
+
+    void tick() {
+        Steps.Step s = step();
+        if (s == null) return;
+        tick++;
+        int[] p = progress(s);
+        boolean done = p[0] >= p[1];
+        if (done) {
+            plugin.advance(this);
+            return;
+        }
+        updateBoard(s, p);
+        if (hidden) return;
+        String text = fill(s, s.str("bossbar", s.str("line", s.id())))
+                .replace("%progress%", progressText(p))
+                .replace("%direction%", s.type().equals("WARZONE_DROPS") ? direction() : "");
+        bar.name(Text.color(Text.fill(plugin.msg().str("bossbar", "&a&lHƯỚNG DẪN &7| &f%text%"), "text", text)));
+        bar.progress(Math.max(0f, Math.min(1f, index / (float) Math.max(1, plugin.steps().all.size()))));
+        if (!barShown) {
+            player.showBossBar(bar);
+            barShown = true;
+        }
+        if (tick % 2 == 0) hints(s);
+    }
+
+    private String progressText(int[] p) {
+        return Text.fill(plugin.msg().str("progress", "&a%done%&7/&a%need%"), "done", Math.min(p[0], p[1]), "need", p[1]);
+    }
+
+    private String fill(Steps.Step s, String text) {
+        return text == null ? "" : text;
+    }
+
+    private void updateBoard(Steps.Step cur, int[] p) {
+        Steps.Chapter ch = plugin.steps().chapters.get(cur.chapter());
+        var b = plugin.msg();
+        List<String> out = new ArrayList<>();
+        for (Steps.Step s : ch.steps()) {
+            String line = s.str("line", s.id());
+            if (s.index() < cur.index()) {
+                out.add(Text.fill(b.str("board.done", "&a✔ &7%plain%"), "plain", Text.plain(line)));
+            } else if (s.index() == cur.index()) {
+                String prog = s.amount() > 1 ? Text.fill(b.str("board.current-progress", "&7(%done%/%need%)"),
+                        "done", Math.min(p[0], p[1]), "need", p[1]) : "";
+                out.add(Text.fill(b.str("board.current", "&e> &f%text% %progress%"), "text", line, "progress", prog).trim());
+            } else {
+                out.add(Text.fill(b.str("board.pending", "&8- &7%plain%"), "plain", Text.plain(line)));
+            }
+        }
+        out.add("");
+        out.add(b.str("board.footer", "&7/huongdan skip &8- &7/huongdan off"));
+        board = List.copyOf(out);
+        boardTitle = ch.name();
+    }
+
+    // ------------------------------------------------------------------ progress of the step: {done, need}
+
+    private int[] progress(Steps.Step s) {
+        GenCorePlugin core = GenCorePlugin.instance();
+        UUID clan = GenMenuApi.clanOf(id);
+        int need = s.amount();
+        return switch (s.type()) {
+            case "CLAN" -> new int[]{clan != null ? 1 : 0, 1};
+            case "TELEPORT" -> new int[]{teleport(clan) ? 1 : 0, 1};
+            case "CORE" -> new int[]{clan != null && core.cubes().count(clan) > 0 ? 1 : 0, 1};
+            case "ITEMS" -> {
+                GenItems.Kind kind = kind(s.str("kind", "GENERATOR"));
+                int placed = 0;
+                CubePos cube = cube();
+                if (cube != null && kind == GenItems.Kind.GENERATOR) placed = core.gens().countIn(cube);
+                if (cube != null && kind == GenItems.Kind.PROTECTION) placed = core.protections().countIn(cube, b -> true);
+                yield new int[]{count(kind) + placed, need};
+            }
+            case "PLACE_GENS" -> {
+                CubePos cube = cube();
+                yield new int[]{cube == null ? 0 : core.gens().countIn(cube), need};
+            }
+            case "PICKUP" -> {
+                int n = count(GenItems.Kind.DROP);
+                boolean got = n > lastDrops;
+                if (n < lastDrops) lastDrops = n;
+                yield new int[]{got ? 1 : 0, 1};
+            }
+            case "SELL" -> {
+                int n = count(GenItems.Kind.DROP);
+                boolean sold = n < lastDrops && System.currentTimeMillis() - droppedAt > 1500;
+                lastDrops = n;
+                yield new int[]{sold ? 1 : 0, 1};
+            }
+            case "GEN_UPGRADE" -> {
+                BlockPos up = upgraded();
+                if (up != null) {
+                    visuals.panel(up.block().getLocation(), Text.fill(plugin.msg().list("overview"), "player", player.getName()),
+                            plugin.cfg().integer("visuals.overview-seconds", 30));
+                    yield new int[]{1, 1};
+                }
+                yield new int[]{0, 1};
+            }
+            case "WALL" -> {
+                List<BlockPos> spots = wallSpots();
+                int filled = 0;
+                for (BlockPos b : spots) if (core.protections().at(b) != null) filled++;
+                yield new int[]{filled, Math.min(need, Math.max(1, spots.size()))};
+            }
+            case "BEACON" -> new int[]{core.beacons().personal(id) != null ? 1 : 0, 1};
+            case "GEAR" -> new int[]{gear(), need};
+            case "ENCHANT" -> enchanted(s);
+            case "WORLD" -> new int[]{inWarzone() ? 1 : 0, 1};
+            case "WARZONE_DROPS" -> new int[]{counter, need};
+            case "HOME" -> new int[]{clan != null && clan.equals(GenMenuApi.cubeOwner(player.getLocation())) ? 1 : 0, 1};
+            default -> new int[]{flag ? 1 : 0, 1}; // OPEN_MENU, GEN_MENU, COMMAND, EVENT
+        };
+    }
+
+    boolean inWarzone() {
+        return plugin.cfg().list("warzone-worlds").contains(player.getWorld().getName());
+    }
+
+    private static GenItems.Kind kind(String k) {
+        try {
+            return GenItems.Kind.valueOf(k.toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException ex) {
+            return GenItems.Kind.GENERATOR;
+        }
+    }
+
+    private int count(GenItems.Kind kind) {
+        GenItems items = GenCorePlugin.instance().items();
+        int n = 0;
+        for (ItemStack it : player.getInventory().getContents()) if (it != null && items.kind(it) == kind) n += it.getAmount();
+        return n;
+    }
+
+    /** Material groups held or worn: sword, pickaxe, helmet, chestplate, leggings, boots. */
+    private int gear() {
+        boolean[] has = new boolean[6];
+        String[] ends = {"_SWORD", "_PICKAXE", "_HELMET", "_CHESTPLATE", "_LEGGINGS", "_BOOTS"};
+        for (ItemStack it : player.getInventory().getContents()) {
+            if (it == null) continue;
+            String n = it.getType().name();
+            for (int i = 0; i < ends.length; i++) if (n.endsWith(ends[i])) has[i] = true;
+        }
+        int c = 0;
+        for (boolean b : has) if (b) c++;
+        return c;
+    }
+
+    private int[] enchanted(Steps.Step s) {
+        Enchantment e = Registry.ENCHANTMENT.get(NamespacedKey.minecraft(s.str("enchant", "sharpness").toLowerCase(Locale.ROOT)));
+        String group = s.str("group", "SWORD").toUpperCase(Locale.ROOT);
+        List<String> ends = group.equals("ARMOR") ? List.of("_HELMET", "_CHESTPLATE", "_LEGGINGS", "_BOOTS") : List.of("_" + group);
+        java.util.Set<String> done = new java.util.HashSet<>();
+        for (ItemStack it : player.getInventory().getContents()) {
+            if (it == null || e == null) continue;
+            for (String end : ends) {
+                if (it.getType().name().endsWith(end) && it.getEnchantmentLevel(e) > 0) done.add(end);
+            }
+        }
+        return new int[]{done.size(), group.equals("ARMOR") ? Math.max(1, s.amount()) : 1};
+    }
+
+    // ------------------------------------------------------------------ base positions
+
+    /** The cube the tutorial builds in: the clan's cube this player was sent to, else the clan's first cube. */
+    CubePos cube() {
+        Cubes.Claim c = claim();
+        return c == null ? null : c.cube();
+    }
+
+    private Cubes.Claim claim() {
+        UUID clan = GenMenuApi.clanOf(id);
+        if (clan == null) return null;
+        List<Cubes.Claim> claims = GenCorePlugin.instance().cubes().of(clan);
+        if (claims.isEmpty()) return null;
+        String saved = GenMenuApi.profile(id, "tutorial.cube");
+        if (saved != null) {
+            for (Cubes.Claim c : claims) if (key(c.cube()).equals(saved.substring(0, Math.max(0, saved.lastIndexOf(';'))))) return c;
+        }
+        CubePos here = CubePos.of(player.getLocation());
+        for (Cubes.Claim c : claims) if (c.cube().equals(here)) return c;
+        return claims.get(0);
+    }
+
+    private static String key(CubePos c) {
+        return c.world() + ";" + c.x() + ";" + c.y() + ";" + c.z();
+    }
+
+    /** Where the core goes: the middle of the cube he was sent to. */
+    private BlockPos coreSpot() {
+        String saved = GenMenuApi.profile(id, "tutorial.cube");
+        if (saved == null) return null;
+        String[] p = saved.split(";");
+        if (p.length < 5) return null;
+        try {
+            CubePos c = new CubePos(p[0], Integer.parseInt(p[1]), Integer.parseInt(p[2]), Integer.parseInt(p[3]));
+            return new BlockPos(c.world(), c.minX() + 8, Integer.parseInt(p[4]), c.minZ() + 8);
+        } catch (NumberFormatException ex) {
+            return null;
+        }
+    }
+
+    private BlockPos corePos() {
+        Cubes.Claim c = claim();
+        return c == null ? null : c.core();
+    }
+
+    List<BlockPos> genSpots() {
+        BlockPos core = corePos();
+        List<BlockPos> out = new ArrayList<>();
+        if (core == null) return out;
+        int r = plugin.cfg().integer("layout.generator-ring", 2);
+        for (int dx : new int[]{-r, 0, r}) for (int dz : new int[]{-r, 0, r}) if (dx != 0 || dz != 0) out.add(core.offset(dx, 0, dz));
+        return out;
+    }
+
+    List<BlockPos> wallSpots() {
+        BlockPos core = corePos();
+        List<BlockPos> out = new ArrayList<>();
+        if (core == null) return out;
+        int r = plugin.cfg().integer("layout.wall-ring", 3);
+        int h = plugin.cfg().integer("layout.wall-height", 2);
+        for (int y = 0; y < h; y++) {
+            for (int dx = -r; dx <= r; dx++) {
+                for (int dz = -r; dz <= r; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) == r) out.add(core.offset(dx, y, dz));
+                }
+            }
+        }
+        return out;
+    }
+
+    private BlockPos beaconSpot() {
+        BlockPos core = corePos();
+        if (core == null) return null;
+        List<String> o = plugin.cfg().list("layout.beacon-offset");
+        try {
+            return core.offset(Integer.parseInt(o.get(0).trim()), Integer.parseInt(o.get(1).trim()), Integer.parseInt(o.get(2).trim()));
+        } catch (RuntimeException ex) {
+            return core.offset(1, 0, 1);
+        }
+    }
+
+    private Map<BlockPos, String> gens() {
+        Map<BlockPos, String> out = new HashMap<>();
+        UUID clan = GenMenuApi.clanOf(id);
+        if (clan == null) return out;
+        GenCorePlugin core = GenCorePlugin.instance();
+        for (Cubes.Claim c : core.cubes().of(clan)) {
+            for (Generators.Placed g : core.gens().in(c.cube())) out.put(g.pos(), g.type());
+        }
+        return out;
+    }
+
+    /** A generator of the clan whose type changed since the step began (upgraded). */
+    private BlockPos upgraded() {
+        Map<BlockPos, String> now = gens();
+        for (Map.Entry<BlockPos, String> e : now.entrySet()) {
+            String before = genTypes.get(e.getKey());
+            if (before != null && !before.equals(e.getValue())) return e.getKey();
+        }
+        // new generators placed meanwhile are not upgrades
+        for (Map.Entry<BlockPos, String> e : now.entrySet()) genTypes.putIfAbsent(e.getKey(), e.getValue());
+        return null;
+    }
+
+    // ------------------------------------------------------------------ teleport to a free cube
+
+    private boolean teleport(UUID clan) {
+        GenCorePlugin core = GenCorePlugin.instance();
+        if (clan == null) return false;
+        if (core.cubes().count(clan) > 0) return true;
+        if (System.currentTimeMillis() < nextFindAt) return false;
+        int tries = Math.max(1, plugin.cfg().integer("cube-finder.attempts-per-tick", 25));
+        for (int i = 0; i < tries; i++) {
+            CubeFinder.Found f = CubeFinder.tryOne();
+            if (f == null) continue;
+            CubePos c = f.cube();
+            World w = Bukkit.getWorld(c.world());
+            if (w == null) continue;
+            GenMenuApi.profile(id, "tutorial.cube", key(c) + ";" + f.floorY());
+            Location to = new Location(w, c.minX() + 8.5, f.floorY(), c.minZ() + 11.5, 180f, 20f);
+            player.teleport(to);
+            plugin.send(player, "cube-found");
+            return true;
+        }
+        if (++finderTicks >= plugin.cfg().integer("cube-finder.max-ticks", 40)) {
+            finderTicks = 0;
+            nextFindAt = System.currentTimeMillis() + 10_000;
+            plugin.send(player, "cube-none");
+        }
+        return false;
+    }
+
+    // ------------------------------------------------------------------ world hints
+
+    private void hints(Steps.Step s) {
+        GenCorePlugin core = GenCorePlugin.instance();
+        visuals.begin();
+        String place = plugin.cfg().str("visuals.place-text", "&e&lĐẶT Ở ĐÂY");
+        double scale = plugin.cfg().num("visuals.place-text-scale", 2.2);
+        switch (s.type()) {
+            case "CORE" -> {
+                BlockPos spot = coreSpot();
+                if (spot != null && spot.block() != null && spot.block().getType().isAir()) {
+                    visuals.ghost("core", spot.block().getLocation(), core.settings().coreMaterial());
+                    visuals.text("core-text", spot.block().getLocation(), 1.4, place, scale);
+                }
+            }
+            case "PLACE_GENS" -> {
+                Material m = core.types().generators().isEmpty() ? Material.COBBLESTONE : core.types().generators().get(0).block();
+                boolean first = true;
+                for (BlockPos b : genSpots()) {
+                    if (core.gens().at(b) != null || b.block() == null || !b.block().getType().isAir()) continue;
+                    visuals.ghost("gen" + b.text(), b.block().getLocation(), m);
+                    if (first) visuals.text("gen-text", b.block().getLocation(), 1.4, place, scale);
+                    first = false;
+                }
+            }
+            case "WALL" -> {
+                Material m = Material.matchMaterial(plugin.cfg().str("layout.wall-block", "STONE"));
+                boolean first = true;
+                for (BlockPos b : wallSpots()) {
+                    if (core.protections().at(b) != null || b.block() == null || !b.block().getType().isAir()) continue;
+                    visuals.ghost("wall" + b.text(), b.block().getLocation(), m);
+                    if (first) visuals.text("wall-text", b.block().getLocation(), 1.4, place, scale);
+                    first = false;
+                }
+            }
+            case "BEACON" -> {
+                BlockPos b = beaconSpot();
+                if (b != null && b.block() != null && b.block().getType().isAir()) {
+                    visuals.ghost("beacon", b.block().getLocation(), core.settings().personalBeaconMaterial());
+                    visuals.text("beacon-text", b.block().getLocation(), 1.4, place, scale);
+                }
+            }
+            case "PICKUP" -> {
+                Entity pile = nearestPile();
+                if (pile != null) visuals.arrow("pile", pile.getLocation().getBlock().getLocation(), 1.6);
+            }
+            case "SELL", "GEN_MENU", "GEN_UPGRADE" -> {
+                if (!s.type().equals("SELL")) {
+                    BlockPos g = nearestGen();
+                    if (g != null && g.block() != null) visuals.arrow("gen", g.block().getLocation(), 1.4);
+                }
+            }
+            case "WARZONE_DROPS" -> {
+                Location t = plugin.nearestMapGen(player.getLocation());
+                if (t != null) visuals.arrow("mapgen", t.getBlock().getLocation(), 2.0);
+            }
+            default -> {
+            }
+        }
+        visuals.end();
+    }
+
+    private Entity nearestPile() {
+        CubePos cube = cube();
+        if (cube == null) return null;
+        var gs = GenCorePlugin.instance().genService();
+        Entity best = null;
+        double bd = Double.MAX_VALUE;
+        for (Entity e : player.getNearbyEntities(24, 24, 24)) {
+            if (!gs.isPileEntity(e)) continue;
+            double d = e.getLocation().distanceSquared(player.getLocation());
+            if (d < bd) {
+                bd = d;
+                best = e;
+            }
+        }
+        return best;
+    }
+
+    private BlockPos nearestGen() {
+        BlockPos best = null;
+        double bd = Double.MAX_VALUE;
+        for (BlockPos b : gens().keySet()) {
+            if (!b.world().equals(player.getWorld().getName())) continue;
+            double d = b.center().distanceSquared(player.getLocation());
+            if (d < bd) {
+                bd = d;
+                best = b;
+            }
+        }
+        return best;
+    }
+
+    /** "↖ 11 block" towards the nearest map generator. */
+    private String direction() {
+        Location t = plugin.nearestMapGen(player.getLocation());
+        if (t == null) return "";
+        Location from = player.getLocation();
+        double dx = t.getX() - from.getX();
+        double dz = t.getZ() - from.getZ();
+        double targetYaw = Math.toDegrees(Math.atan2(-dx, dz));
+        double diff = ((targetYaw - from.getYaw()) % 360 + 540) % 360 - 180;
+        String[] arrows = {"↑", "↗", "→", "↘", "↓", "↙", "←", "↖"};
+        int sector = (int) Math.round(diff / 45.0);
+        sector = ((sector % 8) + 8) % 8;
+        int blocks = (int) Math.round(Math.sqrt(dx * dx + dz * dz));
+        return Text.fill(plugin.msg().str("direction", "&e%arrow% &f%blocks% block"), "arrow", arrows[sector], "blocks", blocks);
+    }
+}

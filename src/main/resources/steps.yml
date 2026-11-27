@@ -1,0 +1,263 @@
+# GenTutorial - steps.yml: các chương và bước, theo thứ tự.
+# Chương: name (tiêu đề scoreboard), done-title / done-subtitle (title khi xong chương), steps (mã bước theo thứ tự).
+# Bước:
+#   type: loại việc (xem dưới), amount: số cần đạt (hiện (0/amount))
+#   line: dòng trên scoreboard; bossbar: chữ bossbar; subtitle: phụ đề title lúc bắt đầu bước
+#   chat: dòng giải thích gửi vào chat lúc bắt đầu bước
+#   highlight: ô menu có tên chứa chữ này sẽ sáng lên; highlight-materials: ô có loại item này sáng lên
+#   menus: tên menu (tiêu đề chứa chữ này) tính là đã mở (type OPEN_MENU); commands: lệnh tính là đã làm (type COMMAND)
+#   done-title / done-subtitle: title riêng khi xong bước (không có = không hiện)
+# type:
+#   CLAN (có bang) | TELEPORT (tự dịch chuyển tới cube trống) | CORE (bang có Lõi Core) |
+#   ITEMS (kind: GENERATOR / PROTECTION, đủ amount trong túi + đã đặt) | PLACE_GENS | PICKUP (nhặt đồ máy) |
+#   SELL (bán đồ máy) | GEN_MENU (mở menu Generators) | GEN_UPGRADE | OPEN_MENU | WALL | BEACON | COMMAND |
+#   GEAR (kiếm, cúp, 4 món giáp) | ENCHANT (group: SWORD / PICKAXE / ARMOR, enchant) | EVENT (event: tín hiệu) |
+#   WORLD (worlds) | WARZONE_DROPS (nhặt amount đồ máy ở warzone) | HOME (về cube của bang)
+
+chapters:
+  first:
+    name: '&a&lBƯỚC ĐẦU TIÊN'
+    done-title: '&a&lĐÃ CÓ CĂN CỨ!'
+    done-subtitle: '&fTiếp theo: bảo vệ căn cứ'
+    steps: [clan, cube, core, buy-gens, place-gens, pickup, sell, gen-menu, gen-upgrade]
+  protect:
+    name: '&a&lBẢO VỆ CĂN CỨ'
+    done-title: '&a&lĐÃ BẢO VỆ!'
+    done-subtitle: '&fTiếp theo: trang bị'
+    steps: [protect-shop, buy-blocks, wall, beacon, home-set]
+  gear:
+    name: '&a&lTRANG BỊ'
+    done-title: '&a&lĐÃ TRANG BỊ!'
+    done-subtitle: '&fTiếp theo: phù phép'
+    steps: [gear-shop, gear]
+  enchant:
+    name: '&a&lPHÙ PHÉP'
+    done-title: '&a&lĐÃ PHÙ PHÉP!'
+    done-subtitle: '&fTiếp theo: phần thưởng và warzone'
+    steps: [enchant-open, ench-sword, ench-armor, ench-pickaxe]
+  rewards:
+    name: '&a&lPHẦN THƯỞNG'
+    done-title: '&a&lHOÀN THÀNH!'
+    done-subtitle: '&fChúc bạn chơi vui tại GenPvP'
+    steps: [playtime-open, playtime-claim, warzone, warzone-drops, home, events]
+
+steps:
+  # ---------------------------------------------------------------- Bước đầu tiên
+  clan:
+    type: CLAN
+    line: 'Tạo hoặc vào &dBang hội'
+    bossbar: 'Gõ &a/clan &fvà bấm &aTạo bang hội &fđể lập &dBang hội&f!'
+    subtitle: 'Gõ &a/clan &fvà bấm &aTạo bang hội'
+    highlight: ['Tạo bang hội']
+    chat:
+      - '&d&lBANG HỘI &7| &fBang hội là nhóm của bạn. Cả bang dùng chung căn cứ và Generators.'
+      - '&d&lBANG HỘI &7| &fChơi một mình? Cứ lập bang cho riêng bạn, mời bạn bè sau.'
+      - '&d&lBANG HỘI &7| &fGõ &a/clan&f, bấm &aTạo bang hội &fvà nhập tên. Lập bang được tặng &b1 Lõi Core&f.'
+  cube:
+    type: TELEPORT
+    line: 'Tới &bCube &fcủa bạn'
+    bossbar: 'Đang tìm một &bCube &ftrống cho bạn...'
+    subtitle: 'Đang đưa bạn tới một &bCube &ftrống'
+    chat:
+      - '&b&lCUBE &7| &fBản đồ chia thành các &bCube &f16x16x16. Chiếm một Cube, nó thành &acăn cứ &fcủa bang.'
+  core:
+    type: CORE
+    line: 'Đặt &bLõi Core'
+    bossbar: 'Đặt &bLõi Core &fvào &eô đang phát sáng&f!'
+    subtitle: 'Lõi Core trong túi: chuột phải vào &eô phát sáng'
+    chat:
+      - '&b&lLÕI CORE &7| &fLõi Core chiếm Cube này cho bang. Chỉ bang bạn được xây ở đây.'
+      - '&b&lLÕI CORE &7| &fMất Lõi Core = Generators trong Cube có thể bị cướp. Hãy bảo vệ nó!'
+    done-title: '&a&lĐÃ CHIẾM CUBE!'
+    done-subtitle: '&fTiếp theo: mua Generators'
+  buy-gens:
+    type: ITEMS
+    kind: GENERATOR
+    amount: 8
+    line: 'Mua 8 &aGenerators'
+    bossbar: 'Mua %progress% &aGenerators&f! &7(/gens)'
+    subtitle: 'Gõ &a/gens &fvà mua &a8 &fmáy một lần'
+    highlight: ['Flint Generator']
+    chat:
+      - '&a&lGENERATORS &7| &fGenerators là block tự rơi ra vật phẩm. Bán vật phẩm đó để có tiền.'
+  place-gens:
+    type: PLACE_GENS
+    amount: 8
+    line: 'Đặt &aGenerators'
+    bossbar: 'Đặt %progress% &aGenerators &fvào &eô phát sáng&f!'
+    subtitle: 'Chuột phải vào các &eô phát sáng'
+    chat:
+      - '&a&lGENERATORS &7| &fĐặt máy quanh Lõi Core, cách lõi 1 block. Mỗi Cube đặt được 8 máy.'
+  pickup:
+    type: PICKUP
+    line: 'Nhặt &ađồ máy rơi'
+    bossbar: 'Đi tới &ađống đồ máy rơi &fđể nhặt!'
+    subtitle: 'Đi vào đống đồ dưới &amũi tên'
+    chat:
+      - '&a&lĐỒ MÁY &7| &fMáy rơi đồ thành một đống. Đi vào đống đồ để nhặt.'
+  sell:
+    type: SELL
+    line: 'Bán &ađồ máy'
+    bossbar: 'Cầm đồ máy và &aChuột phải &fđể bán! &7(/sell)'
+    subtitle: 'Cầm đồ máy và &aChuột phải'
+    chat:
+      - '&a&lBÁN ĐỒ &7| &fCầm đồ máy và chuột phải để bán, hoặc gõ &a/sell &fđể bán hết.'
+  gen-menu:
+    type: GEN_MENU
+    line: 'Mở menu &aGenerators'
+    bossbar: '&aChuột phải &fvào &aGenerators &fđể mở menu của máy!'
+    subtitle: '&aChuột phải &fvào máy dưới &amũi tên'
+  gen-upgrade:
+    type: GEN_UPGRADE
+    line: 'Nâng cấp &aGenerators'
+    bossbar: 'Bấm &aNâng cấp &ftrong menu máy!'
+    subtitle: 'Bấm nút &aNâng cấp &ftrong menu máy'
+    highlight: ['Nâng cấp']
+    chat:
+      - '&a&lNÂNG CẤP &7| &fMáy bậc cao rơi đồ đắt hơn. Nâng cấp tốn tiền, máy mới mở theo tuần của mùa.'
+
+  # ---------------------------------------------------------------- Bảo vệ căn cứ
+  protect-shop:
+    type: OPEN_MENU
+    menus: ['Block thủ']
+    line: 'Mở shop &9Block thủ'
+    bossbar: 'Gõ &a/blocks &fđể mở shop &9Block thủ&f!'
+    subtitle: 'Gõ &a/blocks'
+    highlight: ['Block thủ']
+    chat:
+      - '&9&lBLOCK THỦ &7| &fBlock thủ chịu được nhiều nhát đập. Bọc căn cứ để kẻ địch khó raid.'
+  buy-blocks:
+    type: ITEMS
+    kind: PROTECTION
+    amount: 48
+    line: 'Mua &9Block thủ'
+    bossbar: 'Mua %progress% &9Block thủ&f! &7(/blocks)'
+    subtitle: 'Mua &a48 &9Block thủ'
+    highlight-materials: [STONE]
+  wall:
+    type: WALL
+    amount: 48
+    line: 'Xây tường căn cứ'
+    bossbar: 'Xây tường: %progress% &9Block thủ &fvào &eô phát sáng&f!'
+    subtitle: 'Xây tường cao 2 quanh căn cứ'
+    chat:
+      - '&9&lTƯỜNG &7| &fXây vòng tường cao 2 block, ngay ngoài vòng Generators.'
+  beacon:
+    type: BEACON
+    line: 'Đặt &bĐiểm hồi sinh'
+    bossbar: 'Mua và đặt &bĐiểm hồi sinh [Cá nhân] &fvào &eô phát sáng&f! &7(/utility)'
+    subtitle: 'Mua ở &a/utility&f, đặt vào &eô phát sáng'
+    highlight: ['Điểm hồi sinh']
+    chat:
+      - '&b&lĐIỂM HỒI SINH &7| &fChết xong bạn hồi sinh tại Điểm hồi sinh, không phải ở spawn.'
+  home-set:
+    type: COMMAND
+    commands: ['clan sethome', 'clans sethome', 'c sethome', 'banghoi sethome']
+    line: 'Đặt &dnhà bang hội'
+    bossbar: 'Gõ &a/clan sethome &fđể đặt nhà bang tại đây!'
+    subtitle: 'Gõ &a/clan sethome'
+    chat:
+      - '&d&lNHÀ BANG &7| &fNhà bang giúp cả bang về căn cứ nhanh bằng &a/clan home&f.'
+    done-title: '&a&lĐÃ BẢO VỆ!'
+
+  # ---------------------------------------------------------------- Trang bị
+  gear-shop:
+    type: OPEN_MENU
+    menus: ['Chiến đấu']
+    line: 'Mở shop &cChiến đấu'
+    bossbar: 'Gõ &a/tools &fđể mở shop &cChiến đấu & công cụ&f!'
+    subtitle: 'Gõ &a/tools'
+    highlight: ['Chiến đấu']
+  gear:
+    type: GEAR
+    amount: 6
+    line: 'Mua kiếm, cúp, giáp da'
+    bossbar: 'Mua &akiếm gỗ&f, &acúp gỗ &fvà &abộ giáp da &f(miễn phí) %progress%'
+    subtitle: 'Kiếm gỗ, cúp gỗ, bộ giáp da: &amiễn phí'
+    highlight-materials: [WOODEN_SWORD, WOODEN_PICKAXE, LEATHER_HELMET, LEATHER_CHESTPLATE, LEATHER_LEGGINGS, LEATHER_BOOTS]
+    chat:
+      - '&c&lTRANG BỊ &7| &fLần này kiếm gỗ, cúp gỗ và bộ giáp da &amiễn phí&f. Nhớ mặc giáp vào!'
+
+  # ---------------------------------------------------------------- Phù phép
+  enchant-open:
+    type: OPEN_MENU
+    menus: ['Phù phép', 'Chọn vật phẩm', 'Chọn phù phép']
+    line: 'Mở menu &5Phù phép'
+    bossbar: 'Gõ &a/enchant &fđể mở menu &5Phù phép&f!'
+    subtitle: 'Gõ &a/enchant'
+    chat:
+      - '&5&lPHÙ PHÉP &7| &fPhù phép làm đồ mạnh hơn. Lần này cấp đầu của mỗi món &amiễn phí&f.'
+  ench-sword:
+    type: ENCHANT
+    group: SWORD
+    enchant: sharpness
+    line: 'Phù phép &fSắc bén &fcho kiếm'
+    bossbar: 'Chọn &akiếm &fvà nâng &5Sắc bén &fcấp 1 &7(miễn phí)'
+    subtitle: 'Kiếm: &5Sắc bén &fcấp 1'
+    highlight: ['Sharpness', 'Sắc bén']
+    highlight-materials: [WOODEN_SWORD]
+  ench-armor:
+    type: ENCHANT
+    group: ARMOR
+    enchant: protection
+    amount: 4
+    line: 'Phù phép &fBảo vệ &fcho giáp'
+    bossbar: 'Nâng &5Bảo vệ &fcấp 1 cho cả 4 món giáp %progress% &7(miễn phí)'
+    subtitle: 'Giáp: &5Bảo vệ &fcấp 1'
+    highlight: ['Protection', 'Bảo vệ']
+    highlight-materials: [LEATHER_HELMET, LEATHER_CHESTPLATE, LEATHER_LEGGINGS, LEATHER_BOOTS]
+  ench-pickaxe:
+    type: ENCHANT
+    group: PICKAXE
+    enchant: efficiency
+    line: 'Phù phép &fHiệu suất &fcho cúp'
+    bossbar: 'Chọn &acúp &fvà nâng &5Hiệu suất &fcấp 1 &7(miễn phí)'
+    subtitle: 'Cúp: &5Hiệu suất &fcấp 1'
+    highlight: ['Efficiency', 'Hiệu suất']
+    highlight-materials: [WOODEN_PICKAXE]
+
+  # ---------------------------------------------------------------- Phần thưởng
+  playtime-open:
+    type: OPEN_MENU
+    menus: ['Quà online']
+    line: 'Mở &aQuà online'
+    bossbar: 'Gõ &a/playtime &fđể mở &aQuà online&f!'
+    subtitle: 'Gõ &a/playtime'
+    chat:
+      - '&a&lQUÀ ONLINE &7| &fChơi càng lâu càng có quà. Mở &a/playtime &fđể nhận.'
+  playtime-claim:
+    type: EVENT
+    event: 'playtime-claim'
+    line: 'Nhận quà &a5 phút'
+    bossbar: 'Bấm mốc &a5 phút online &fđể nhận quà!'
+    subtitle: 'Bấm mốc &a5 phút online'
+    highlight: ['5 phút online']
+  warzone:
+    type: WORLD
+    line: 'Tới &6Warzone'
+    bossbar: 'Gõ &a/warp warzone &fđể tới &6Warzone&f!'
+    subtitle: 'Gõ &a/warp warzone'
+    chat:
+      - '&6&lWARZONE &7| &fWarzone có Cứ Điểm, Generators chung và sự kiện. PvP bật, cẩn thận rơi đồ!'
+  warzone-drops:
+    type: WARZONE_DROPS
+    amount: 4
+    line: 'Nhặt &ađồ máy &fở Warzone'
+    bossbar: 'Nhặt %progress% &ađồ máy &fở Generators gần nhất! %direction%'
+    subtitle: 'Theo &amũi tên &ftới Generators gần nhất'
+    chat:
+      - '&6&lWARZONE &7| &fGenerators ở Warzone không của ai. Ai tới trước nhặt trước!'
+  home:
+    type: HOME
+    line: 'Về &acăn cứ'
+    bossbar: 'Gõ &a/clan home &fđể về căn cứ!'
+    subtitle: 'Gõ &a/clan home'
+  events:
+    type: COMMAND
+    commands: ['events', 'event']
+    menus: ['Sự kiện']
+    line: 'Xem &6Sự kiện'
+    bossbar: 'Gõ &a/events &fđể xem các sự kiện của server!'
+    subtitle: 'Gõ &a/events'
+    chat:
+      - '&6&lSỰ KIỆN &7| &fKOTH, Cứ Điểm, Phòng Kho Báu... có lịch hằng ngày. Xem ở &a/events&f.'

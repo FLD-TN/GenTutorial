@@ -1,0 +1,70 @@
+# GenTutorial - config.yml
+# Các bước và chữ của từng bước: steps.yml. Tin nhắn: messages.yml. Menu /huongdan: gui.yml.
+
+# Tự bắt đầu cho người lần đầu vào server. existing-players: true = cả người đã chơi trước khi cài plugin
+# (người chưa từng học / bỏ qua). Người nào cũng gõ /huongdan để bắt đầu được.
+auto-start:
+  new-players: true
+  existing-players: false
+  # chờ bao nhiêu giây sau khi vào mới bắt đầu
+  delay-seconds: 3
+
+# Tạo bang (bang chỉ có 1 người, chưa có cube) = tặng 1 Lõi Core. Mỗi người 1 lần mỗi mùa.
+core-gift: true
+
+# Tìm cube trống để dịch chuyển người mới tới (bước "Tới cube của bạn"): cube chưa có chủ, chiếm được,
+# ruột toàn không khí, có sàn ở giữa và ít nhất 1 mặt hở để ra vào.
+cube-finder:
+  attempts-per-tick: 25
+  max-ticks: 40
+
+# Bố trí quanh Lõi Core (block tính từ lõi): Generators vòng cách lõi 1 block, tường vòng cách lõi 2 block cao 2,
+# Điểm hồi sinh đặt chéo cạnh lõi.
+layout:
+  generator-ring: 2
+  wall-ring: 3
+  wall-height: 2
+  beacon-offset: [1, 0, 1]
+
+# Hình chỉ dẫn (chỉ người học thấy)
+visuals:
+  place-text: '&e&lĐẶT Ở ĐÂY'
+  place-text-scale: 2.2
+  arrow-text: '&a&l▼'
+  arrow-scale: 3.0
+  glow-color: '#55FF55'
+  # khối phát sáng: block thật thu nhỏ một chút
+  ghost-scale: 0.98
+  # bảng tổng quan Generators sau khi nâng cấp (giây)
+  overview-seconds: 30
+
+# Ô menu cần bấm: lấp lánh + thêm dòng này vào cuối lore. Không đánh dấu trong các menu có tên chứa:
+highlight:
+  lore: '&e&l[Bấm vào đây]'
+  skip-titles: ['Túi', 'Kho', 'Rương', 'Vault']
+
+# Món miễn phí trong lúc học (1 lần mỗi người, mãi mãi; học lại cũng không có thêm)
+free:
+  # GenShop: món nào miễn phí, chỉ khi đang ở các bước này
+  shop-steps: [gear-shop, gear]
+  shop: [WOODEN_SWORD, WOODEN_PICKAXE, LEATHER_HELMET, LEATHER_CHESTPLATE, LEATHER_LEGGINGS, LEATHER_BOOTS]
+  # GenEnchant: cấp 1 của phù phép này miễn phí cho mỗi món (theo loại món), chỉ khi đang ở các bước này
+  enchant-steps: [enchant-open, ench-sword, ench-armor, ench-pickaxe]
+  enchant:
+    SWORD: sharpness
+    PICKAXE: efficiency
+    HELMET: protection
+    CHESTPLATE: protection
+    LEGGINGS: protection
+    BOOTS: protection
+
+# Warzone: world tính là warzone (bước tới warzone + nhặt đồ). Generators trên map đọc từ GenEvents
+# (mapgens.yml + config.yml map-gens).
+warzone-worlds: [Outpost2]
+
+# Học xong toàn bộ
+finish:
+  money: 5000
+  commands:
+    - 'genbua box %player% random 1'
+    - 'genadmin give %player% buff money 1'

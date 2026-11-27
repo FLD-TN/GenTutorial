@@ -1,0 +1,39 @@
+# GenTutorial - gui.yml: menu /huongdan
+# B = ô tiến độ, C = các chương theo thứ tự, X = đóng, . = kính trống
+guide:
+  title: 'Hướng dẫn của bạn'
+  layout:
+    - '....B....'
+    - '.........'
+    - '.CCCCC...'
+    - '.........'
+    - '.........'
+    - '....X....'
+  filler: GRAY_STAINED_GLASS_PANE
+  book:
+    material: BOOK
+    name: '&#FFD24CHướng dẫn của bạn'
+    lore:
+      - '&7Hướng dẫn'
+      - ''
+      - '%bar% &f%done%/%total%'
+      - ''
+      - '&fĐang làm: %chapter%'
+      - '%current%'
+    bar-done: '&a|'
+    bar-left: '&7|'
+    bar-length: 20
+    all-done: '&a✔ Đã hoàn thành'
+  chapter:
+    material: PAPER
+    material-current: MAP
+    name: '%chapter%'
+    state-done: '&a✔ Đã xong'
+    state-current: '&e> Đang làm'
+    state-pending: '&7- Chưa tới'
+    # %prev% = tên chương trước
+    pending-note: '&7Bắt đầu sau chương %prev%'
+    click-current: '&8[&#7CFC9AChuột trái để xem lại chỉ dẫn&8]'
+  close:
+    material: BARRIER
+    name: '&#FF8A8AĐóng'
