@@ -5,6 +5,7 @@
 #   line: dòng trên scoreboard; bossbar: chữ bossbar; subtitle: phụ đề title lúc bắt đầu bước
 #   chat: dòng giải thích gửi vào chat lúc bắt đầu bước
 #   highlight: ô menu có tên chứa chữ này sẽ sáng lên; highlight-materials: ô có loại item này sáng lên
+#   focus: true = các ô khác trong menu tạm tối đi, chỉ ô cần bấm sáng (menu của GenCore)
 #   menus: tên menu (tiêu đề chứa chữ này) tính là đã mở (type OPEN_MENU); commands: lệnh tính là đã làm (type COMMAND)
 #   done-title / done-subtitle: title riêng khi xong bước (không có = không hiện)
 # type:
@@ -78,6 +79,7 @@ steps:
     bossbar: 'Mua %progress% &aGenerators&f! &7(/gens)'
     subtitle: 'Gõ &a/gens &fvà mua &a8 &fmáy một lần'
     highlight: ['Flint Generator']
+    focus: true
     chat:
       - '&a&lGENERATORS &7| &fGenerators là block tự rơi ra vật phẩm. Bán vật phẩm đó để có tiền.'
   place-gens:
@@ -113,6 +115,7 @@ steps:
     bossbar: 'Bấm &aNâng cấp &ftrong menu máy!'
     subtitle: 'Bấm nút &aNâng cấp &ftrong menu máy'
     highlight: ['Nâng cấp']
+    focus: true
     chat:
       - '&a&lNÂNG CẤP &7| &fMáy bậc cao rơi đồ đắt hơn. Nâng cấp tốn tiền, máy mới mở theo tuần của mùa.'
 
@@ -134,6 +137,7 @@ steps:
     bossbar: 'Mua %progress% &9Block thủ&f! &7(/blocks)'
     subtitle: 'Mua &a48 &9Block thủ'
     highlight-materials: [STONE]
+    focus: true
   wall:
     type: WALL
     amount: 48
@@ -148,6 +152,7 @@ steps:
     bossbar: 'Mua và đặt &bĐiểm hồi sinh [Cá nhân] &fvào &eô phát sáng&f! &7(/utility)'
     subtitle: 'Mua ở &a/utility&f, đặt vào &eô phát sáng'
     highlight: ['Điểm hồi sinh']
+    focus: true
     chat:
       - '&b&lĐIỂM HỒI SINH &7| &fChết xong bạn hồi sinh tại Điểm hồi sinh, không phải ở spawn.'
   home-set:
@@ -175,6 +180,7 @@ steps:
     bossbar: 'Mua &akiếm gỗ&f, &acúp gỗ &fvà &abộ giáp da &f(miễn phí) %progress%'
     subtitle: 'Kiếm gỗ, cúp gỗ, bộ giáp da: &amiễn phí'
     highlight-materials: [WOODEN_SWORD, WOODEN_PICKAXE, LEATHER_HELMET, LEATHER_CHESTPLATE, LEATHER_LEGGINGS, LEATHER_BOOTS]
+    focus: true
     chat:
       - '&c&lTRANG BỊ &7| &fLần này kiếm gỗ, cúp gỗ và bộ giáp da &amiễn phí&f. Nhớ mặc giáp vào!'
 
@@ -232,6 +238,7 @@ steps:
     bossbar: 'Bấm mốc &a5 phút online &fđể nhận quà!'
     subtitle: 'Bấm mốc &a5 phút online'
     highlight: ['5 phút online']
+    focus: true
   warzone:
     type: WORLD
     line: 'Tới &6Warzone'

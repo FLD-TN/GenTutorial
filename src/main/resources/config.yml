@@ -53,6 +53,10 @@ visuals:
 # Ô menu cần bấm: lấp lánh + thêm dòng này vào cuối lore. Không đánh dấu trong các menu có tên chứa:
 highlight:
   lore: '&e&l[Bấm vào đây]'
+  # Bước có focus: true: các ô khác trong menu tạm thành kính tối (bấm không có tác dụng), chỉ ô cần bấm sáng.
+  # Chỉ ở menu của GenCore (shop, menu tổng...). Xong bước / đổi menu là menu trở lại như cũ.
+  focus: true
+  focus-pane: BLACK_STAINED_GLASS_PANE
   skip-titles: ['Túi', 'Kho', 'Rương', 'Vault']
 
 # Món miễn phí trong lúc học (1 lần mỗi người, mãi mãi; học lại cũng không có thêm)

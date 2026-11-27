@@ -56,12 +56,14 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
     final Map<UUID, Session> sessions = new ConcurrentHashMap<>();
     private final List<Location> mapGens = new ArrayList<>();
     private NamespacedKey markKey;
+    private NamespacedKey dimKey;
     private Object papi;
     private final Data data = new Data(this);
 
     @Override
     public void onEnable() {
         markKey = new NamespacedKey(this, "hint");
+        dimKey = new NamespacedKey("gentutorial", "dim");
         boolean fresh = !new File(getDataFolder(), "data.yml").isFile();
         data.load();
         // first start of the plugin: everybody who played before is an old player (not-started), not a newbie
@@ -319,33 +321,44 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
         }
     }
 
-    /** Lights the menu buttons the current step asks for (glint + "[Bấm vào đây]"). */
+    /**
+     * Lights the menu buttons the current step asks for (glint + "[Bấm vào đây]"). With {@code focus} (owner
+     * 27/11/2026) every other slot of a GenCore menu turns into a dark pane that does nothing (GenCore skips clicks on
+     * it), so only the button to press stands out; the menu comes back when the step is done or the menu changes.
+     */
     private void highlight() {
         for (Session s : sessions.values()) {
-            if (s.hidden) continue;
             Steps.Step st = s.step();
-            if (st == null) continue;
+            var view = s.player.getOpenInventory();
+            Inventory top = view.getTopInventory();
+            boolean menu = top.getType() != InventoryType.CRAFTING && top.getType() != InventoryType.PLAYER;
+            // a darkened menu no longer focused (step done, other menu): give its slots back
+            if (s.focusInv != null && (s.focusInv != top || st == null || !st.c().bool("focus", false) || s.hidden)) {
+                restoreFocus(s);
+            }
+            if (s.hidden || st == null || !menu) continue;
             List<String> names = st.list("highlight");
             List<String> mats = st.list("highlight-materials");
             if (names.isEmpty() && mats.isEmpty()) continue;
-            var view = s.player.getOpenInventory();
-            Inventory top = view.getTopInventory();
-            if (top.getType() == InventoryType.CRAFTING || top.getType() == InventoryType.PLAYER) continue;
             String title = PlainTextComponentSerializer.plainText().serialize(view.title()).toLowerCase(Locale.ROOT);
             boolean skip = false;
             for (String t : cfg.list("highlight.skip-titles")) if (!t.isBlank() && title.contains(t.toLowerCase(Locale.ROOT))) skip = true;
             if (skip) continue;
+            List<Integer> targets = new ArrayList<>();
             for (int i = 0; i < top.getSize(); i++) {
                 ItemStack it = top.getItem(i);
                 if (it == null || it.getType().isAir() || !it.hasItemMeta()) continue;
                 ItemMeta meta = it.getItemMeta();
-                if (meta.getPersistentDataContainer().has(markKey, PersistentDataType.BYTE)) continue;
-                boolean hit = mats.contains(it.getType().name());
+                if (meta.getPersistentDataContainer().has(dimKey, PersistentDataType.BYTE)) continue;
+                boolean marked = meta.getPersistentDataContainer().has(markKey, PersistentDataType.BYTE);
+                boolean hit = marked || mats.contains(it.getType().name());
                 if (!hit && meta.hasDisplayName() && meta.displayName() != null) {
                     String name = PlainTextComponentSerializer.plainText().serialize(meta.displayName()).toLowerCase(Locale.ROOT);
                     for (String n : names) if (!n.isBlank() && name.contains(n.toLowerCase(Locale.ROOT))) hit = true;
                 }
                 if (!hit) continue;
+                targets.add(i);
+                if (marked) continue;
                 ItemStack lit = it.clone();
                 ItemMeta m = lit.getItemMeta();
                 m.setEnchantmentGlintOverride(true);
@@ -357,7 +370,46 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
                 lit.setItemMeta(m);
                 top.setItem(i, lit);
             }
+            // focus: only in GenCore menus (their clicks on dark slots are skipped) and when the button is here
+            if (targets.isEmpty() || !st.c().bool("focus", false) || !cfg.bool("highlight.focus", true)
+                    || !(top.getHolder(false) instanceof com.dex.gencore.gui.Gui)) continue;
+            if (s.focusInv != top) {
+                restoreFocus(s);
+                s.focusInv = top;
+            }
+            ItemStack dark = darkPane();
+            for (int i = 0; i < top.getSize(); i++) {
+                if (targets.contains(i)) continue;
+                ItemStack it = top.getItem(i);
+                if (it != null && it.hasItemMeta() && it.getItemMeta().getPersistentDataContainer().has(dimKey, PersistentDataType.BYTE)) continue;
+                s.focusSaved.put(i, it == null ? null : it.clone());
+                top.setItem(i, dark);
+            }
         }
+    }
+
+    private void restoreFocus(Session s) {
+        Inventory inv = s.focusInv;
+        if (inv != null) {
+            for (var e : s.focusSaved.entrySet()) {
+                ItemStack now = inv.getItem(e.getKey());
+                if (now != null && now.hasItemMeta() && now.getItemMeta().getPersistentDataContainer().has(dimKey, PersistentDataType.BYTE)) {
+                    inv.setItem(e.getKey(), e.getValue());
+                }
+            }
+        }
+        s.focusInv = null;
+        s.focusSaved.clear();
+    }
+
+    private ItemStack darkPane() {
+        org.bukkit.Material m = org.bukkit.Material.matchMaterial(cfg.str("highlight.focus-pane", "BLACK_STAINED_GLASS_PANE"));
+        ItemStack it = new ItemStack(m == null ? org.bukkit.Material.BLACK_STAINED_GLASS_PANE : m);
+        ItemMeta meta = it.getItemMeta();
+        meta.setHideTooltip(true);
+        meta.getPersistentDataContainer().set(dimKey, PersistentDataType.BYTE, (byte) 1);
+        it.setItemMeta(meta);
+        return it;
     }
 
     /** Owner 27/11/2026: a new clan (one member, no cube) gets 1 Lõi Cube, once per player per season. */
