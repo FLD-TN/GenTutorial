@@ -199,7 +199,6 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
         Player p = s.player;
         p.playSound(p.getLocation(), org.bukkit.Sound.ENTITY_PLAYER_LEVELUP, 0.6f, 1.6f);
         if (s.index >= steps.all.size()) {
-            title(p, ch.doneTitle(), ch.doneSubtitle());
             finish(s);
             return;
         }
@@ -221,11 +220,31 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
     private static void title(Player p, String title, String sub) {
         if (title == null || title.isEmpty()) return;
         p.showTitle(Title.title(Text.color(title), Text.color(sub == null ? "" : sub),
-                Title.Times.times(Duration.ofMillis(250), Duration.ofMillis(2500), Duration.ofMillis(500))));
+                Title.Times.times(Duration.ofMillis(250), Duration.ofMillis(3500), Duration.ofMillis(500))));
     }
 
     private void finish(Session s) {
         Player p = s.player;
+        // owner 27/11/2026: fireworks and a long congratulation title
+        p.showTitle(Title.title(Text.color(cfg.str("finish.title", "&6&lCHÚC MỪNG!")),
+                Text.color(cfg.str("finish.subtitle", "&fBắt đầu hành trình GenPvP của bạn")),
+                Title.Times.times(Duration.ofMillis(400), Duration.ofMillis(6000), Duration.ofMillis(800))));
+        for (int i = 0; i < Math.max(0, cfg.integer("finish.fireworks", 3)); i++) {
+            int n = i;
+            Bukkit.getScheduler().runTaskLater(this, () -> {
+                if (!p.isOnline()) return;
+                Location at = p.getLocation().add((n - 1) * 1.5, 1, (n % 2) * 1.5 - 0.75);
+                at.getWorld().spawn(at, org.bukkit.entity.Firework.class, fw -> {
+                    var meta = fw.getFireworkMeta();
+                    meta.addEffect(org.bukkit.FireworkEffect.builder().with(org.bukkit.FireworkEffect.Type.BALL_LARGE)
+                            .withColor(org.bukkit.Color.YELLOW, org.bukkit.Color.LIME, org.bukkit.Color.AQUA).withFade(org.bukkit.Color.WHITE)
+                            .trail(true).flicker(true).build());
+                    meta.setPower(1);
+                    fw.setFireworkMeta(meta);
+                    fw.getPersistentDataContainer().set(new NamespacedKey(this, "nodamage"), PersistentDataType.BYTE, (byte) 1);
+                });
+            }, 10L * i);
+        }
         s.end();
         sessions.remove(p.getUniqueId());
         UUID u = p.getUniqueId();
@@ -338,8 +357,25 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
             Inventory top = view.getTopInventory();
             boolean menu = top.getType() != InventoryType.CRAFTING && top.getType() != InventoryType.PLAYER;
             if (!menu) continue;
-            List<String> names = st == null || s.hidden ? List.of() : st.list("highlight");
-            List<String> mats = st == null || s.hidden ? List.of() : st.list("highlight-materials");
+            List<String> names = st == null || s.hidden ? List.of() : new ArrayList<>(st.list("highlight"));
+            List<String> mats = st == null || s.hidden ? List.of() : new ArrayList<>(st.list("highlight-materials"));
+            if (st != null && !s.hidden) {
+                // bought already (Điểm hồi sinh in the bag): no more pointing at the shop
+                String unless = st.str("highlight-unless-kind", "");
+                if (!unless.isEmpty() && s.countKind(unless) > 0) {
+                    names.clear();
+                    mats.clear();
+                }
+                // gear / enchant: only what is still missing
+                if (st.type().equals("GEAR") || st.type().equals("ENCHANT")) mats.removeIf(m -> s.groups.contains(Session.group(m)));
+                // the shop's quantity menu: the +1 / +10 / 64 / confirm button to press, never the item shown in it
+                if (top.getHolder(false) != null && top.getHolder(false).getClass().getSimpleName().equals("QuantityMenu")) {
+                    names.clear();
+                    mats.clear();
+                    String button = quantityButton(s, top.getHolder(false));
+                    if (button != null) names.add("=" + button);
+                }
+            }
             String title = PlainTextComponentSerializer.plainText().serialize(view.title()).toLowerCase(Locale.ROOT);
             boolean skip = false;
             for (String t : cfg.list("highlight.skip-titles")) if (!t.isBlank() && title.contains(t.toLowerCase(Locale.ROOT))) skip = true;
@@ -353,7 +389,13 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
                     boolean hit = marked || mats.contains(it.getType().name());
                     if (!hit && meta.hasDisplayName() && meta.displayName() != null) {
                         String name = PlainTextComponentSerializer.plainText().serialize(meta.displayName()).toLowerCase(Locale.ROOT);
-                        for (String n : names) if (!n.isBlank() && name.contains(n.toLowerCase(Locale.ROOT))) hit = true;
+                        for (String n : names) {
+                            if (n.startsWith("=")) {
+                                if (name.trim().equals(n.substring(1).toLowerCase(Locale.ROOT).trim())) hit = true;
+                            } else if (!n.isBlank() && name.contains(n.toLowerCase(Locale.ROOT))) {
+                                hit = true;
+                            }
+                        }
                     }
                     if (!hit) continue;
                     if (first < 0) first = i;
@@ -385,6 +427,30 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
             }
             if (!next.equals(cur)) view.setTitle(next);
         }
+    }
+
+    /**
+     * The button of GenShop's quantity menu to press now (owner 27/11/2026): +1 / +10 / "set 64" until the amount the
+     * step still needs, then confirm. null when nothing is needed.
+     */
+    private String quantityButton(Session s, Object holder) {
+        int need = Math.min(64, s.remaining());
+        if (need <= 0) return null;
+        int qty = 1;
+        try {
+            var f = holder.getClass().getDeclaredField("qty");
+            f.setAccessible(true);
+            qty = f.getInt(holder);
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            // older GenShop: guess 1
+        }
+        Cfg q = cfg.section("highlight.quantity");
+        String plus1 = q == null ? "+1" : q.str("plus-1", "+1");
+        if (qty == need) return q == null ? "Xác nhận" : q.str("confirm", "Xác nhận");
+        if (qty > need) return need == 1 ? (q == null ? "Đặt thành 1" : q.str("set-1", "Đặt thành 1")) : (q == null ? "-1" : q.str("minus-1", "-1"));
+        if (need >= 64) return q == null ? "Đặt thành 64" : q.str("set-64", "Đặt thành 64");
+        if (need - qty >= 10) return q == null ? "+10" : q.str("plus-10", "+10");
+        return plus1;
     }
 
     /** Whether the player loaded the tutorial pack (config pack.mode: send = ours, server = the server pack, off). */
@@ -502,6 +568,15 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
         String url = cfg.str("pack.url", "");
         if (url.isBlank() || packHash == null) return;
         p.addResourcePack(PACK_ID, url, packHash, Text.legacy(cfg.str("pack.prompt", "")), false);
+    }
+
+    /** The finish fireworks hurt nobody. */
+    @EventHandler(ignoreCancelled = true)
+    public void onFireworkHit(org.bukkit.event.entity.EntityDamageByEntityEvent event) {
+        if (event.getDamager() instanceof org.bukkit.entity.Firework fw
+                && fw.getPersistentDataContainer().has(new NamespacedKey(this, "nodamage"), PersistentDataType.BYTE)) {
+            event.setCancelled(true);
+        }
     }
 
     @EventHandler

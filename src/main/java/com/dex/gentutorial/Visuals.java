@@ -7,6 +7,10 @@ import org.bukkit.Material;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.ItemDisplay;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
 import org.bukkit.util.Transformation;
@@ -79,6 +83,23 @@ final class Visuals {
 
     /** A glowing copy of the block to place at this block position. */
     void ghost(String key, Location block, Material material) {
+        // pack players (owner 27/11/2026): a see-through box with a thin outline (item model gentutorial:outline)
+        if (plugin.hasPack(viewer) && !plugin.cfg().str("visuals.outline-model", "gentutorial:outline").isBlank()) {
+            NamespacedKey model = NamespacedKey.fromString(plugin.cfg().str("visuals.outline-model", "gentutorial:outline"));
+            float s = (float) plugin.cfg().num("visuals.outline-scale", 1.002);
+            keep(key, ItemDisplay.class, block.clone().add(0.5, 0.5, 0.5), d -> {
+                ItemStack it = new ItemStack(Material.PAPER);
+                ItemMeta meta = it.getItemMeta();
+                meta.setItemModel(model);
+                it.setItemMeta(meta);
+                d.setItemStack(it);
+                d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
+                d.setBrightness(new Display.Brightness(15, 15));
+                d.setViewRange(2f);
+                d.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(s, s, s), new Quaternionf()));
+            });
+            return;
+        }
         // owner 27/11/2026: not the real block (looks already placed) but a see-through block with a glowing outline
         Material see = Material.matchMaterial(plugin.cfg().str("visuals.ghost-block", "GLASS"));
         if (see != null && see.isBlock()) material = see;

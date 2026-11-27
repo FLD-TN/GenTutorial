@@ -40,7 +40,7 @@ chapters:
     name: '&a&lPHẦN THƯỞNG'
     done-title: '&a&lHOÀN THÀNH!'
     done-subtitle: '&fChúc bạn chơi vui tại GenPvP'
-    steps: [playtime-open, playtime-claim, warzone, warzone-drops, home, events]
+    steps: [playtime-open, playtime-claim, warzone, warzone-drops, warzone-sell, home, events]
 
 steps:
   # ---------------------------------------------------------------- Bước đầu tiên
@@ -92,18 +92,19 @@ steps:
       - '&a&lGENERATORS &7| &fĐặt máy quanh Lõi Cube, cách lõi 1 block. Mỗi Cube đặt được 8 máy.'
   pickup:
     type: PICKUP
-    line: 'Nhặt &ađồ máy rơi'
-    bossbar: 'Đi tới &ađống đồ máy rơi &fđể nhặt!'
-    subtitle: 'Đi vào đống đồ dưới &amũi tên'
+    line: 'Nhặt &aGenerator drop'
+    bossbar: 'Đứng lên &aGenerators &fđể nhặt &aGenerator drop&f!'
+    subtitle: 'Đứng lên máy dưới &amũi tên'
     chat:
-      - '&a&lĐỒ MÁY &7| &fMáy rơi đồ thành một đống. Đi vào đống đồ để nhặt.'
+      - '&a&lGENERATOR DROP &7| &fMáy rơi đồ ngay trên máy, gộp thành một chồng. Đứng lên máy để nhặt.'
+      - '&a&lGENERATOR DROP &7| &fCó block đè lên máy thì đồ văng ra ngoài, đặt &ePhễu &fđể hứng.'
   sell:
     type: SELL
-    line: 'Bán &ađồ máy'
-    bossbar: 'Cầm đồ máy và &aChuột phải &fđể bán! &7(/sell)'
-    subtitle: 'Cầm đồ máy và &aChuột phải'
+    line: 'Bán &aGenerator drop'
+    bossbar: 'Cầm &aGenerator drop &fvà &aChuột phải &fđể bán! &7(/sell)'
+    subtitle: 'Cầm &aGenerator drop &fvà &aChuột phải'
     chat:
-      - '&a&lBÁN ĐỒ &7| &fCầm đồ máy và chuột phải để bán, hoặc gõ &a/sell &fđể bán hết.'
+      - '&a&lBÁN ĐỒ &7| &fCầm Generator drop và chuột phải để bán, hoặc gõ &a/sell &fđể bán hết.'
   gen-menu:
     type: GEN_MENU
     line: 'Mở menu &aGenerators'
@@ -124,8 +125,8 @@ steps:
     type: OPEN_MENU
     menus: ['Block thủ']
     line: 'Mở shop &9Block thủ'
-    bossbar: 'Gõ &a/blocks &fđể mở shop &9Block thủ&f!'
-    subtitle: 'Gõ &a/blocks'
+    bossbar: 'Gõ &a/protections &fđể mở shop &9Block thủ&f!'
+    subtitle: 'Gõ &a/protections'
     highlight: ['Block thủ']
     chat:
       - '&9&lBLOCK THỦ &7| &fBlock thủ chịu được nhiều nhát đập. Bọc căn cứ để kẻ địch khó raid.'
@@ -134,7 +135,7 @@ steps:
     kind: PROTECTION
     amount: 48
     line: 'Mua &9Block thủ'
-    bossbar: 'Mua %progress% &9Block thủ&f! &7(/blocks)'
+    bossbar: 'Mua %progress% &9Block thủ&f! &7(/protections)'
     subtitle: 'Mua &a48 &9Block thủ'
     highlight-materials: [STONE]
     focus: true
@@ -152,6 +153,7 @@ steps:
     bossbar: 'Mua và đặt &bĐiểm hồi sinh [Cá nhân] &fvào &eô phát sáng&f! &7(/utility)'
     subtitle: 'Mua ở &a/utility&f, đặt vào &eô phát sáng'
     highlight: ['Điểm hồi sinh']
+    highlight-unless-kind: BEACON_PERSONAL
     focus: true
     chat:
       - '&b&lĐIỂM HỒI SINH &7| &fChết xong bạn hồi sinh tại Điểm hồi sinh, không phải ở spawn.'
@@ -189,8 +191,8 @@ steps:
     type: OPEN_MENU
     menus: ['Phù phép', 'Chọn vật phẩm', 'Chọn phù phép']
     line: 'Mở menu &5Phù phép'
-    bossbar: 'Gõ &a/enchant &fđể mở menu &5Phù phép&f!'
-    subtitle: 'Gõ &a/enchant'
+    bossbar: 'Gõ &a/enchants &fđể mở menu &5Phù phép&f!'
+    subtitle: 'Gõ &a/enchants'
     chat:
       - '&5&lPHÙ PHÉP &7| &fPhù phép làm đồ mạnh hơn. Lần này cấp đầu của mỗi món &amiễn phí&f.'
   ench-sword:
@@ -241,19 +243,27 @@ steps:
     focus: true
   warzone:
     type: WORLD
-    line: 'Tới &6Warzone'
-    bossbar: 'Gõ &a/warp warzone &fđể tới &6Warzone&f!'
+    line: 'Tới &cWarzone'
+    bossbar: 'Gõ &a/warp warzone &fđể tới &cWarzone&f!'
     subtitle: 'Gõ &a/warp warzone'
     chat:
-      - '&6&lWARZONE &7| &fWarzone có Cứ Điểm, Generators chung và sự kiện. PvP bật, cẩn thận rơi đồ!'
+      - '&c&lWARZONE &7| &fWarzone có Cứ Điểm, Generators chung và sự kiện. PvP bật, cẩn thận rơi đồ!'
   warzone-drops:
     type: WARZONE_DROPS
     amount: 4
-    line: 'Nhặt &ađồ máy &fở Warzone'
-    bossbar: 'Nhặt %progress% &ađồ máy &fở Generators gần nhất! %direction%'
+    line: 'Nhặt &aGenerator drop &fở &cWarzone'
+    bossbar: 'Nhặt %progress% &aGenerator drop &fở Generators gần nhất! %direction%'
     subtitle: 'Theo &amũi tên &ftới Generators gần nhất'
     chat:
-      - '&6&lWARZONE &7| &fGenerators ở Warzone không của ai. Ai tới trước nhặt trước!'
+      - '&c&lWARZONE &7| &fGenerators ở Warzone không của ai. Ai tới trước nhặt trước!'
+  warzone-sell:
+    type: SELL
+    line: 'Bán &aGenerator drop &fở &cWarzone'
+    bossbar: 'Cầm &aGenerator drop &fvừa nhặt và &aChuột phải &fđể bán! &7(/sell)'
+    subtitle: 'Bán &aGenerator drop &fvừa nhặt'
+    chat:
+      - '&c&lWARZONE &7| &fGenerator drop nhặt ở Warzone bán được như Generator drop ở căn cứ.'
+      - '&c&lWARZONE &7| &fĐây là chỗ kiếm tiền nhanh, nhưng PvP bật: cẩn thận kẻ địch!'
   home:
     type: HOME
     line: 'Về &acăn cứ'

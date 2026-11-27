@@ -48,6 +48,8 @@ final class Session {
     // per step
     private boolean flag;
     private int counter;
+    /** Groups bought (GEAR) or enchanted (ENCHANT) during this step, from GenShop / GenEnchant signals. */
+    final java.util.Set<String> groups = new java.util.HashSet<>();
     private int lastDrops = -1;
     private long droppedAt;
     private Map<BlockPos, String> genTypes = new HashMap<>();
@@ -82,6 +84,7 @@ final class Session {
         if (s == null) return;
         flag = false;
         counter = 0;
+        groups.clear();
         lastDrops = count(GenItems.Kind.DROP);
         droppedAt = 0;
         genTypes = gens();
@@ -91,7 +94,7 @@ final class Session {
         if (!announce) return;
         player.showTitle(Title.title(Text.color(plugin.msg().str("step-title", "&a&lHƯỚNG DẪN")),
                 Text.color(fill(s, s.str("subtitle", ""))),
-                Title.Times.times(Duration.ofMillis(250), Duration.ofMillis(3500), Duration.ofMillis(500))));
+                Title.Times.times(Duration.ofMillis(250), Duration.ofMillis(4500), Duration.ofMillis(500))));
         // blank lines around the explanation so it stands apart from players' chat (owner 27/11/2026)
         List<String> chat = s.list("chat");
         if (!chat.isEmpty()) {
@@ -123,6 +126,50 @@ final class Session {
         Steps.Step s = step();
         if (s == null) return;
         if (s.type().equals("EVENT") && what.startsWith(s.str("event", "-"))) flag = true;
+        String[] p = what.split(":");
+        if (p.length < 2) return;
+        String group = group(p[1]);
+        // owner 27/11/2026: count what is bought / enchanted now, not what the inventory already held (kits, OP)
+        if (s.type().equals("GEAR") && p[0].equals("shop-buy") && GEAR.contains(group)) groups.add(group);
+        if (s.type().equals("ENCHANT") && p[0].equals("enchant") && p.length >= 3
+                && p[2].equalsIgnoreCase(s.str("enchant", "sharpness")) && groupOf(s).contains(group)) {
+            groups.add(group);
+        }
+    }
+
+    static final List<String> GEAR = List.of("SWORD", "PICKAXE", "HELMET", "CHESTPLATE", "LEGGINGS", "BOOTS");
+    static final List<String> ARMOR = List.of("HELMET", "CHESTPLATE", "LEGGINGS", "BOOTS");
+
+    static String group(String material) {
+        String m = material.toUpperCase(Locale.ROOT);
+        return m.contains("_") ? m.substring(m.lastIndexOf('_') + 1) : m;
+    }
+
+    private static List<String> groupOf(Steps.Step s) {
+        String g = s.str("group", "SWORD").toUpperCase(Locale.ROOT);
+        return g.equals("ARMOR") ? ARMOR : List.of(g);
+    }
+
+    /** How many more the player still has to buy in this step (quantity menu guidance). */
+    int remaining() {
+        Steps.Step s = step();
+        if (s == null) return 0;
+        return switch (s.type()) {
+            case "ITEMS" -> {
+                int[] p = progress(s);
+                yield Math.max(0, p[1] - p[0]);
+            }
+            case "BEACON" -> count(GenItems.Kind.BEACON_PERSONAL) > 0 || GenCorePlugin.instance().beacons().personal(id) != null ? 0 : 1;
+            default -> 1;
+        };
+    }
+
+    int countKind(String kind) {
+        try {
+            return count(GenItems.Kind.valueOf(kind.toUpperCase(Locale.ROOT)));
+        } catch (IllegalArgumentException ex) {
+            return 0;
+        }
     }
 
     void onMenuOpened(String title, Object holder) {
@@ -189,6 +236,37 @@ final class Session {
             barShown = true;
         }
         if (tick % 2 == 0) hints(s);
+        if (s.type().equals("WARZONE_DROPS")) guide();
+    }
+
+    /** Warzone: a big arrow on the actionbar (pack) and a dotted trail towards the nearest map generator. */
+    private void guide() {
+        Location t = plugin.nearestMapGen(player.getLocation());
+        if (t == null) return;
+        Location from = player.getLocation();
+        double dx = t.getX() - from.getX();
+        double dz = t.getZ() - from.getZ();
+        double dist = Math.sqrt(dx * dx + dz * dz);
+        String arrow = plugin.hasPack(player) ? String.valueOf((char) (0xE300 + sector(t))) : ARROWS[sector(t)];
+        player.sendActionBar(Text.color(Text.fill(plugin.cfg().str("warzone-guide.actionbar",
+                "&f%arrow% &e%blocks% block &7- &aGenerators gần nhất"), "arrow", arrow, "blocks", (int) Math.round(dist))));
+        if (dist < 2 || !plugin.cfg().bool("warzone-guide.trail", true)) return;
+        org.bukkit.util.Vector dir = new org.bukkit.util.Vector(dx, t.getY() - from.getY(), dz).normalize();
+        Location p = from.clone().add(0, 1.1, 0);
+        org.bukkit.Particle.DustOptions dust = new org.bukkit.Particle.DustOptions(org.bukkit.Color.fromRGB(85, 255, 85), 1.3f);
+        for (int i = 1; i <= Math.min(10, (int) dist); i++) {
+            player.spawnParticle(org.bukkit.Particle.DUST, p.clone().add(dir.clone().multiply(i)), 1, 0, 0, 0, 0, dust);
+        }
+    }
+
+    private static final String[] ARROWS = {"↑", "↗", "→", "↘", "↓", "↙", "←", "↖"};
+
+    private int sector(Location t) {
+        Location from = player.getLocation();
+        double targetYaw = Math.toDegrees(Math.atan2(-(t.getX() - from.getX()), t.getZ() - from.getZ()));
+        double diff = ((targetYaw - from.getYaw()) % 360 + 540) % 360 - 180;
+        int sector = (int) Math.round(diff / 45.0);
+        return ((sector % 8) + 8) % 8;
     }
 
     private String progressText(int[] p) {
@@ -301,30 +379,11 @@ final class Session {
 
     /** Material groups held or worn: sword, pickaxe, helmet, chestplate, leggings, boots. */
     private int gear() {
-        boolean[] has = new boolean[6];
-        String[] ends = {"_SWORD", "_PICKAXE", "_HELMET", "_CHESTPLATE", "_LEGGINGS", "_BOOTS"};
-        for (ItemStack it : player.getInventory().getContents()) {
-            if (it == null) continue;
-            String n = it.getType().name();
-            for (int i = 0; i < ends.length; i++) if (n.endsWith(ends[i])) has[i] = true;
-        }
-        int c = 0;
-        for (boolean b : has) if (b) c++;
-        return c;
+        return groups.size();
     }
 
     private int[] enchanted(Steps.Step s) {
-        Enchantment e = Registry.ENCHANTMENT.get(NamespacedKey.minecraft(s.str("enchant", "sharpness").toLowerCase(Locale.ROOT)));
-        String group = s.str("group", "SWORD").toUpperCase(Locale.ROOT);
-        List<String> ends = group.equals("ARMOR") ? List.of("_HELMET", "_CHESTPLATE", "_LEGGINGS", "_BOOTS") : List.of("_" + group);
-        java.util.Set<String> done = new java.util.HashSet<>();
-        for (ItemStack it : player.getInventory().getContents()) {
-            if (it == null || e == null) continue;
-            for (String end : ends) {
-                if (it.getType().name().endsWith(end) && it.getEnchantmentLevel(e) > 0) done.add(end);
-            }
-        }
-        return new int[]{done.size(), group.equals("ARMOR") ? Math.max(1, s.amount()) : 1};
+        return new int[]{groups.size(), groupOf(s).size()};
     }
 
     // ------------------------------------------------------------------ base positions
