@@ -56,14 +56,15 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
     final Map<UUID, Session> sessions = new ConcurrentHashMap<>();
     private final List<Location> mapGens = new ArrayList<>();
     private NamespacedKey markKey;
-    private NamespacedKey dimKey;
+    private final java.util.Set<UUID> packLoaded = ConcurrentHashMap.newKeySet();
+    private byte[] packHash;
     private Object papi;
     private final Data data = new Data(this);
 
     @Override
     public void onEnable() {
         markKey = new NamespacedKey(this, "hint");
-        dimKey = new NamespacedKey("gentutorial", "dim");
+        preparePack();
         boolean fresh = !new File(getDataFolder(), "data.yml").isFile();
         data.load();
         // first start of the plugin: everybody who played before is an old player (not-started), not a newbie
@@ -321,10 +322,14 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
         }
     }
 
+    /** Start of the focus overlay in a menu title: white, -8 px, then the overlay glyph, then back to the title. */
+    private static final String FOCUS_START = "\u00a7f\ue000";
+    private static final String FOCUS_END = "\ue001\u00a7r";
+
     /**
-     * Lights the menu buttons the current step asks for (glint + "[Bấm vào đây]"). With {@code focus} (owner
-     * 27/11/2026) every other slot of a GenCore menu turns into a dark pane that does nothing (GenCore skips clicks on
-     * it), so only the button to press stands out; the menu comes back when the step is done or the menu changes.
+     * Lights the menu buttons the current step asks for (glint + "[Bấm vào đây]"). With {@code focus} and the
+     * tutorial pack loaded (owner 27/11/2026) the menu title also carries an overlay: the whole menu darker and a
+     * yellow frame on the slot to press. The menu items stay as they are.
      */
     private void highlight() {
         for (Session s : sessions.values()) {
@@ -332,84 +337,61 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
             var view = s.player.getOpenInventory();
             Inventory top = view.getTopInventory();
             boolean menu = top.getType() != InventoryType.CRAFTING && top.getType() != InventoryType.PLAYER;
-            // a darkened menu no longer focused (step done, other menu): give its slots back
-            if (s.focusInv != null && (s.focusInv != top || st == null || !st.c().bool("focus", false) || s.hidden)) {
-                restoreFocus(s);
-            }
-            if (s.hidden || st == null || !menu) continue;
-            List<String> names = st.list("highlight");
-            List<String> mats = st.list("highlight-materials");
-            if (names.isEmpty() && mats.isEmpty()) continue;
+            if (!menu) continue;
+            List<String> names = st == null || s.hidden ? List.of() : st.list("highlight");
+            List<String> mats = st == null || s.hidden ? List.of() : st.list("highlight-materials");
             String title = PlainTextComponentSerializer.plainText().serialize(view.title()).toLowerCase(Locale.ROOT);
             boolean skip = false;
             for (String t : cfg.list("highlight.skip-titles")) if (!t.isBlank() && title.contains(t.toLowerCase(Locale.ROOT))) skip = true;
-            if (skip) continue;
-            List<Integer> targets = new ArrayList<>();
-            for (int i = 0; i < top.getSize(); i++) {
-                ItemStack it = top.getItem(i);
-                if (it == null || it.getType().isAir() || !it.hasItemMeta()) continue;
-                ItemMeta meta = it.getItemMeta();
-                if (meta.getPersistentDataContainer().has(dimKey, PersistentDataType.BYTE)) continue;
-                boolean marked = meta.getPersistentDataContainer().has(markKey, PersistentDataType.BYTE);
-                boolean hit = marked || mats.contains(it.getType().name());
-                if (!hit && meta.hasDisplayName() && meta.displayName() != null) {
-                    String name = PlainTextComponentSerializer.plainText().serialize(meta.displayName()).toLowerCase(Locale.ROOT);
-                    for (String n : names) if (!n.isBlank() && name.contains(n.toLowerCase(Locale.ROOT))) hit = true;
+            int first = -1;
+            if (!skip && (!names.isEmpty() || !mats.isEmpty())) {
+                for (int i = 0; i < top.getSize(); i++) {
+                    ItemStack it = top.getItem(i);
+                    if (it == null || it.getType().isAir() || !it.hasItemMeta()) continue;
+                    ItemMeta meta = it.getItemMeta();
+                    boolean marked = meta.getPersistentDataContainer().has(markKey, PersistentDataType.BYTE);
+                    boolean hit = marked || mats.contains(it.getType().name());
+                    if (!hit && meta.hasDisplayName() && meta.displayName() != null) {
+                        String name = PlainTextComponentSerializer.plainText().serialize(meta.displayName()).toLowerCase(Locale.ROOT);
+                        for (String n : names) if (!n.isBlank() && name.contains(n.toLowerCase(Locale.ROOT))) hit = true;
+                    }
+                    if (!hit) continue;
+                    if (first < 0) first = i;
+                    if (marked) continue;
+                    ItemStack lit = it.clone();
+                    ItemMeta m = lit.getItemMeta();
+                    m.setEnchantmentGlintOverride(true);
+                    List<net.kyori.adventure.text.Component> lore = m.lore() == null ? new ArrayList<>() : new ArrayList<>(m.lore());
+                    lore.add(net.kyori.adventure.text.Component.empty());
+                    lore.add(Text.color(cfg.str("highlight.lore", "&e&l[Bấm vào đây]")));
+                    m.lore(lore);
+                    m.getPersistentDataContainer().set(markKey, PersistentDataType.BYTE, (byte) 1);
+                    lit.setItemMeta(m);
+                    top.setItem(i, lit);
                 }
-                if (!hit) continue;
-                targets.add(i);
-                if (marked) continue;
-                ItemStack lit = it.clone();
-                ItemMeta m = lit.getItemMeta();
-                m.setEnchantmentGlintOverride(true);
-                List<net.kyori.adventure.text.Component> lore = m.lore() == null ? new ArrayList<>() : new ArrayList<>(m.lore());
-                lore.add(net.kyori.adventure.text.Component.empty());
-                lore.add(Text.color(cfg.str("highlight.lore", "&e&l[Bấm vào đây]")));
-                m.lore(lore);
-                m.getPersistentDataContainer().set(markKey, PersistentDataType.BYTE, (byte) 1);
-                lit.setItemMeta(m);
-                top.setItem(i, lit);
             }
-            // focus: only in GenCore menus (their clicks on dark slots are skipped) and when the button is here
-            if (targets.isEmpty() || !st.c().bool("focus", false) || !cfg.bool("highlight.focus", true)
-                    || !(top.getHolder(false) instanceof com.dex.gencore.gui.Gui)) continue;
-            if (s.focusInv != top) {
-                restoreFocus(s);
-                s.focusInv = top;
+            // the overlay in the title (pack players, chest menus of 1-6 rows)
+            boolean want = first >= 0 && st != null && st.c().bool("focus", false) && cfg.bool("highlight.focus", true)
+                    && hasPack(s.player) && top.getType() == InventoryType.CHEST && top.getSize() % 9 == 0;
+            String cur = view.getTitle();
+            String plain = cur;
+            int a = cur.indexOf(FOCUS_START);
+            int b = a < 0 ? -1 : cur.indexOf(FOCUS_END, a);
+            if (a >= 0 && b > a) plain = cur.substring(0, a) + cur.substring(b + FOCUS_END.length());
+            String next = plain;
+            if (want) {
+                int rows = top.getSize() / 9;
+                next = FOCUS_START + (char) (0xE100 + (rows - 1) * 64 + first) + FOCUS_END + plain;
             }
-            ItemStack dark = darkPane();
-            for (int i = 0; i < top.getSize(); i++) {
-                if (targets.contains(i)) continue;
-                ItemStack it = top.getItem(i);
-                if (it != null && it.hasItemMeta() && it.getItemMeta().getPersistentDataContainer().has(dimKey, PersistentDataType.BYTE)) continue;
-                s.focusSaved.put(i, it == null ? null : it.clone());
-                top.setItem(i, dark);
-            }
+            if (!next.equals(cur)) view.setTitle(next);
         }
     }
 
-    private void restoreFocus(Session s) {
-        Inventory inv = s.focusInv;
-        if (inv != null) {
-            for (var e : s.focusSaved.entrySet()) {
-                ItemStack now = inv.getItem(e.getKey());
-                if (now != null && now.hasItemMeta() && now.getItemMeta().getPersistentDataContainer().has(dimKey, PersistentDataType.BYTE)) {
-                    inv.setItem(e.getKey(), e.getValue());
-                }
-            }
-        }
-        s.focusInv = null;
-        s.focusSaved.clear();
-    }
-
-    private ItemStack darkPane() {
-        org.bukkit.Material m = org.bukkit.Material.matchMaterial(cfg.str("highlight.focus-pane", "BLACK_STAINED_GLASS_PANE"));
-        ItemStack it = new ItemStack(m == null ? org.bukkit.Material.BLACK_STAINED_GLASS_PANE : m);
-        ItemMeta meta = it.getItemMeta();
-        meta.setHideTooltip(true);
-        meta.getPersistentDataContainer().set(dimKey, PersistentDataType.BYTE, (byte) 1);
-        it.setItemMeta(meta);
-        return it;
+    /** Whether the player loaded the tutorial pack (config pack.mode: send = ours, server = the server pack, off). */
+    boolean hasPack(Player p) {
+        String mode = cfg.str("pack.mode", "send").toLowerCase(Locale.ROOT);
+        if (mode.equals("off")) return false;
+        return packLoaded.contains(p.getUniqueId());
     }
 
     /** Owner 27/11/2026: a new clan (one member, no cube) gets 1 Lõi Cube, once per player per season. */
@@ -499,11 +481,48 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
         return best;
     }
 
+    // ------------------------------------------------------------------ resource pack (focus overlay)
+
+    /** Id of the tutorial pack (sent next to the server's own pack). */
+    static final UUID PACK_ID = UUID.nameUUIDFromBytes("gentutorial-pack".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+
+    /** Writes the bundled pack to plugins/GenTutorial/gentutorial-pack.zip (to upload) and keeps its SHA-1. */
+    private void preparePack() {
+        try {
+            saveResource("gentutorial-pack.zip", true);
+            byte[] zip = java.nio.file.Files.readAllBytes(new File(getDataFolder(), "gentutorial-pack.zip").toPath());
+            packHash = java.security.MessageDigest.getInstance("SHA-1").digest(zip);
+        } catch (Exception ex) {
+            getLogger().warning("Cannot prepare gentutorial-pack.zip: " + ex.getMessage());
+        }
+    }
+
+    private void sendPack(Player p) {
+        if (!cfg.str("pack.mode", "send").equalsIgnoreCase("send")) return;
+        String url = cfg.str("pack.url", "");
+        if (url.isBlank() || packHash == null) return;
+        p.addResourcePack(PACK_ID, url, packHash, Text.legacy(cfg.str("pack.prompt", "")), false);
+    }
+
+    @EventHandler
+    public void onPackStatus(org.bukkit.event.player.PlayerResourcePackStatusEvent event) {
+        String mode = cfg.str("pack.mode", "send").toLowerCase(Locale.ROOT);
+        if (mode.equals("send") && !PACK_ID.equals(event.getID())) return;
+        UUID u = event.getPlayer().getUniqueId();
+        switch (event.getStatus()) {
+            case SUCCESSFULLY_LOADED -> packLoaded.add(u);
+            case DECLINED, FAILED_DOWNLOAD, FAILED_RELOAD, INVALID_URL, DISCARDED -> packLoaded.remove(u);
+            default -> {
+            }
+        }
+    }
+
     // ------------------------------------------------------------------ events
 
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         Player p = event.getPlayer();
+        sendPack(p);
         // owner 27/11/2026: new = not in data.yml (not the world's playerdata, which a map change wipes)
         boolean first = !data.known(p.getUniqueId());
         Bukkit.getScheduler().runTaskLater(this, () -> {
@@ -527,6 +546,7 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
     public void onQuit(PlayerQuitEvent event) {
         Session s = sessions.remove(event.getPlayer().getUniqueId());
         if (s != null) s.end();
+        packLoaded.remove(event.getPlayer().getUniqueId());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

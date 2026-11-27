@@ -54,9 +54,6 @@ final class Session {
     private int finderTicks;
     private long nextFindAt;
     long skipConfirmAt;
-    /** Focus mode: the menu darkened and what its slots held. */
-    org.bukkit.inventory.Inventory focusInv;
-    final Map<Integer, ItemStack> focusSaved = new HashMap<>();
     private int tick;
 
     /** Board lines for the placeholders (read from any thread). */
