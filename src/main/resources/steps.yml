@@ -79,6 +79,8 @@ steps:
     type: ITEMS
     hint: 'Gõ &a/gens &fvà mua &a8 &fFlint Generator'
     kind: GENERATOR
+    # chỉ tính máy này (mã trong generators.yml): cobble = Flint Generator
+    item-id: cobble
     amount: 8
     line: 'Mua 8 &aGenerators'
     bossbar: 'Mua %progress% &aGenerators&f! &7(/gens)'
@@ -145,6 +147,8 @@ steps:
     type: ITEMS
     hint: 'Gõ &a/protections &fvà mua &a48 &fStone'
     kind: PROTECTION
+    # chỉ tính block thủ này (mã trong protection-blocks.yml)
+    item-id: stone
     amount: 48
     line: 'Mua &9Block thủ'
     bossbar: 'Mua %progress% &9Block thủ&f! &7(/protections)'

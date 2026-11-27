@@ -347,11 +347,18 @@ final class Session {
             case "CORE" -> new int[]{clan != null && core.cubes().count(clan) > 0 ? 1 : 0, 1};
             case "ITEMS" -> {
                 GenItems.Kind kind = kind(s.str("kind", "GENERATOR"));
+                // item-id: only that generator / block counts (owner 27/11/2026: the Clay generator of the starter
+                // kit is no Flint generator)
+                String only = s.str("item-id", "");
                 int placed = 0;
                 CubePos cube = cube();
-                if (cube != null && kind == GenItems.Kind.GENERATOR) placed = core.gens().countIn(cube);
-                if (cube != null && kind == GenItems.Kind.PROTECTION) placed = core.protections().countIn(cube, b -> true);
-                yield new int[]{count(kind) + placed, need};
+                if (cube != null && kind == GenItems.Kind.GENERATOR) {
+                    for (Generators.Placed g : core.gens().in(cube)) if (only.isEmpty() || g.type().equalsIgnoreCase(only)) placed++;
+                }
+                if (cube != null && kind == GenItems.Kind.PROTECTION) {
+                    placed = core.protections().countIn(cube, b -> only.isEmpty() || b.type().equalsIgnoreCase(only));
+                }
+                yield new int[]{count(kind, only) + placed, need};
             }
             case "PLACE_GENS" -> {
                 CubePos cube = cube();
@@ -404,6 +411,16 @@ final class Session {
         } catch (IllegalArgumentException ex) {
             return GenItems.Kind.GENERATOR;
         }
+    }
+
+    private int count(GenItems.Kind kind, String only) {
+        if (only == null || only.isEmpty()) return count(kind);
+        GenItems items = GenCorePlugin.instance().items();
+        int n = 0;
+        for (ItemStack it : player.getInventory().getContents()) {
+            if (it != null && items.kind(it) == kind && only.equalsIgnoreCase(items.id(it))) n += it.getAmount();
+        }
+        return n;
     }
 
     private int count(GenItems.Kind kind) {
