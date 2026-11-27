@@ -79,7 +79,10 @@ final class Visuals {
 
     /** A glowing copy of the block to place at this block position. */
     void ghost(String key, Location block, Material material) {
-        if (material == null || !material.isBlock()) material = Material.STONE;
+        // owner 27/11/2026: not the real block (looks already placed) but a see-through block with a glowing outline
+        Material see = Material.matchMaterial(plugin.cfg().str("visuals.ghost-block", "GLASS"));
+        if (see != null && see.isBlock()) material = see;
+        if (material == null || !material.isBlock()) material = Material.GLASS;
         Material m = material;
         float s = (float) plugin.cfg().num("visuals.ghost-scale", 0.98);
         float off = (1 - s) / 2;

@@ -92,7 +92,14 @@ final class Session {
         player.showTitle(Title.title(Text.color(plugin.msg().str("step-title", "&a&lHƯỚNG DẪN")),
                 Text.color(fill(s, s.str("subtitle", ""))),
                 Title.Times.times(Duration.ofMillis(250), Duration.ofMillis(3500), Duration.ofMillis(500))));
-        for (String line : s.list("chat")) player.sendMessage(Text.color(line));
+        // blank lines around the explanation so it stands apart from players' chat (owner 27/11/2026)
+        List<String> chat = s.list("chat");
+        if (!chat.isEmpty()) {
+            int pad = Math.max(0, plugin.cfg().integer("chat-padding", 2));
+            for (int i = 0; i < pad; i++) player.sendMessage(net.kyori.adventure.text.Component.empty());
+            for (String line : chat) player.sendMessage(Text.color(line));
+            for (int i = 0; i < pad; i++) player.sendMessage(net.kyori.adventure.text.Component.empty());
+        }
         player.playSound(player.getLocation(), org.bukkit.Sound.BLOCK_NOTE_BLOCK_PLING, 0.7f, 1.4f);
     }
 
@@ -458,13 +465,15 @@ final class Session {
         GenCorePlugin core = GenCorePlugin.instance();
         visuals.begin();
         String place = plugin.cfg().str("visuals.place-text", "&e&lĐẶT Ở ĐÂY");
+        String pointer = plugin.cfg().str("visuals.place-pointer", "&7▼");
+        if (!pointer.isEmpty()) place = place + "\n" + pointer;
         double scale = plugin.cfg().num("visuals.place-text-scale", 2.2);
         switch (s.type()) {
             case "CORE" -> {
                 BlockPos spot = coreSpot();
                 if (spot != null && spot.block() != null && spot.block().getType().isAir()) {
                     visuals.ghost("core", spot.block().getLocation(), core.settings().coreMaterial());
-                    visuals.text("core-text", spot.block().getLocation(), 1.4, place, scale);
+                    visuals.text("core-text", spot.block().getLocation(), plugin.cfg().num("visuals.place-text-height", 1.15), place, scale);
                 }
             }
             case "PLACE_GENS" -> {
@@ -473,7 +482,7 @@ final class Session {
                 for (BlockPos b : genSpots()) {
                     if (core.gens().at(b) != null || b.block() == null || !b.block().getType().isAir()) continue;
                     visuals.ghost("gen" + b.text(), b.block().getLocation(), m);
-                    if (first) visuals.text("gen-text", b.block().getLocation(), 1.4, place, scale);
+                    if (first) visuals.text("gen-text", b.block().getLocation(), plugin.cfg().num("visuals.place-text-height", 1.15), place, scale);
                     first = false;
                 }
             }
@@ -483,7 +492,7 @@ final class Session {
                 for (BlockPos b : wallSpots()) {
                     if (core.protections().at(b) != null || b.block() == null || !b.block().getType().isAir()) continue;
                     visuals.ghost("wall" + b.text(), b.block().getLocation(), m);
-                    if (first) visuals.text("wall-text", b.block().getLocation(), 1.4, place, scale);
+                    if (first) visuals.text("wall-text", b.block().getLocation(), plugin.cfg().num("visuals.place-text-height", 1.15), place, scale);
                     first = false;
                 }
             }
@@ -491,7 +500,7 @@ final class Session {
                 BlockPos b = beaconSpot();
                 if (b != null && b.block() != null && b.block().getType().isAir()) {
                     visuals.ghost("beacon", b.block().getLocation(), core.settings().personalBeaconMaterial());
-                    visuals.text("beacon-text", b.block().getLocation(), 1.4, place, scale);
+                    visuals.text("beacon-text", b.block().getLocation(), plugin.cfg().num("visuals.place-text-height", 1.15), place, scale);
                 }
             }
             case "PICKUP" -> {

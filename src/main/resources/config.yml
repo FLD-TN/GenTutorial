@@ -9,6 +9,9 @@ auto-start:
   # chờ bao nhiêu giây sau khi vào mới bắt đầu
   delay-seconds: 3
 
+# Số dòng trống trước và sau các dòng giải thích trong chat (để không lẫn với chat của người khác)
+chat-padding: 2
+
 # Tạo bang (bang chỉ có 1 người, chưa có cube) = tặng 1 Lõi Cube. Mỗi người 1 lần mỗi mùa.
 core-gift: true
 
@@ -29,7 +32,14 @@ layout:
 # Hình chỉ dẫn (chỉ người học thấy)
 visuals:
   place-text: '&e&lĐẶT Ở ĐÂY'
+  # dòng dưới chữ: mũi tam giác chỉ xuống ô cần đặt ('' = không có)
+  place-pointer: '&7▼'
   place-text-scale: 2.2
+  # độ cao chữ tính từ đáy ô cần đặt
+  place-text-height: 1.15
+  # ô cần đặt: block trong suốt có viền phát sáng (không phải block thật, tránh tưởng đã có block ở đó).
+  # '' = hiện đúng block cần đặt
+  ghost-block: GLASS
   arrow-text: '&a&l▼'
   arrow-scale: 3.0
   glow-color: '#55FF55'
