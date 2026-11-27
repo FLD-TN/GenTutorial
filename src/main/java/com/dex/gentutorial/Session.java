@@ -66,7 +66,7 @@ final class Session {
         this.id = player.getUniqueId();
         this.index = index;
         this.visuals = new Visuals(plugin, player);
-        this.hidden = "1".equals(GenMenuApi.profile(id, "tutorial.hidden"));
+        this.hidden = "true".equals(plugin.data().get(id, "hidden"));
     }
 
     Steps.Step step() {
@@ -87,7 +87,7 @@ final class Session {
         genTypes = gens();
         finderTicks = 0;
         nextFindAt = 0;
-        GenMenuApi.profile(id, "tutorial.step", s.id());
+        plugin.data().set(id, "step", s.id());
         if (!announce) return;
         player.showTitle(Title.title(Text.color(plugin.msg().str("step-title", "&a&lHƯỚNG DẪN")),
                 Text.color(fill(s, s.str("subtitle", ""))),
@@ -104,7 +104,7 @@ final class Session {
 
     void setHidden(boolean h) {
         hidden = h;
-        GenMenuApi.profile(id, "tutorial.hidden", h ? "1" : null);
+        plugin.data().set(id, "hidden", h ? Boolean.TRUE : null);
         if (h) {
             visuals.clear();
             if (barShown) player.hideBossBar(bar);
@@ -333,7 +333,7 @@ final class Session {
         if (clan == null) return null;
         List<Cubes.Claim> claims = GenCorePlugin.instance().cubes().of(clan);
         if (claims.isEmpty()) return null;
-        String saved = GenMenuApi.profile(id, "tutorial.cube");
+        String saved = plugin.data().get(id, "cube");
         if (saved != null) {
             for (Cubes.Claim c : claims) if (key(c.cube()).equals(saved.substring(0, Math.max(0, saved.lastIndexOf(';'))))) return c;
         }
@@ -348,7 +348,7 @@ final class Session {
 
     /** Where the core goes: the middle of the cube he was sent to. */
     private BlockPos coreSpot() {
-        String saved = GenMenuApi.profile(id, "tutorial.cube");
+        String saved = plugin.data().get(id, "cube");
         if (saved == null) return null;
         String[] p = saved.split(";");
         if (p.length < 5) return null;
@@ -438,7 +438,7 @@ final class Session {
             CubePos c = f.cube();
             World w = Bukkit.getWorld(c.world());
             if (w == null) continue;
-            GenMenuApi.profile(id, "tutorial.cube", key(c) + ";" + f.floorY());
+            plugin.data().set(id, "cube", key(c) + ";" + f.floorY());
             Location to = new Location(w, c.minX() + 8.5, f.floorY(), c.minZ() + 11.5, 180f, 20f);
             player.teleport(to);
             plugin.send(player, "cube-found");

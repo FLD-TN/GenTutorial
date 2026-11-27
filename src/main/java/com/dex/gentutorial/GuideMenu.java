@@ -55,7 +55,7 @@ final class GuideMenu implements InventoryHolder {
         Cfg g = plugin.gui();
         Steps steps = plugin.steps();
         Session s = plugin.sessions.get(viewer.getUniqueId());
-        boolean allDone = s == null && "done".equals(GenMenuApi.profile(viewer.getUniqueId(), "tutorial.state"));
+        boolean allDone = s == null && "done".equals(plugin.data().get(viewer.getUniqueId(), "state"));
         int curIndex = s == null ? (allDone ? steps.all.size() : 0) : s.index;
         Steps.Step cur = curIndex < steps.all.size() ? steps.all.get(curIndex) : null;
         int curChapter = cur == null ? steps.chapters.size() : cur.chapter();

@@ -57,11 +57,14 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
     private final List<Location> mapGens = new ArrayList<>();
     private NamespacedKey markKey;
     private Object papi;
+    private final Data data = new Data(this);
 
     @Override
     public void onEnable() {
         markKey = new NamespacedKey(this, "hint");
+        data.load();
         load();
+        getServer().getScheduler().runTaskTimer(this, data::save, 200L, 200L);
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(new GuideMenu.Listen(this), this);
         getServer().getScheduler().runTaskTimer(this, this::tick, 20L, 10L);
@@ -93,6 +96,7 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
     @Override
     public void onDisable() {
         GenMenuApi.setTutorialHook(null);
+        data.save();
         for (Session s : sessions.values()) s.end();
         sessions.clear();
         if (papi != null) {
@@ -110,6 +114,10 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
         gui = Cfg.load(this, "gui.yml");
         steps = new Steps(Cfg.load(this, "steps.yml"), getLogger());
         loadMapGens();
+    }
+
+    Data data() {
+        return data;
     }
 
     Cfg cfg() {
@@ -135,8 +143,8 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
 
     // ------------------------------------------------------------------ progress
 
-    private static String state(UUID u) {
-        return GenMenuApi.profile(u, "tutorial.state");
+    private String state(UUID u) {
+        return data.get(u, "state");
     }
 
     /** Starts (or restarts) the tutorial for a player from the first step. */
@@ -144,7 +152,13 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
         Session old = sessions.remove(p.getUniqueId());
         if (old != null) old.end();
         if (steps.all.isEmpty()) return;
-        GenMenuApi.profile(p.getUniqueId(), "tutorial.state", "running");
+        UUID u = p.getUniqueId();
+        data.set(u, "name", p.getName());
+        data.set(u, "state", "running");
+        data.set(u, "step", steps.all.get(0).id());
+        data.set(u, "skipped", null);
+        data.set(u, "started", stamp());
+        data.set(u, "finished", null);
         Session s = new Session(this, p, 0);
         sessions.put(p.getUniqueId(), s);
         s.begin(true);
@@ -153,7 +167,7 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
 
     private void resume(Player p) {
         if (!"running".equals(state(p.getUniqueId()))) return;
-        Steps.Step st = steps.byId(GenMenuApi.profile(p.getUniqueId(), "tutorial.step"));
+        Steps.Step st = steps.byId(data.get(p.getUniqueId(), "step"));
         Session s = new Session(this, p, st == null ? 0 : st.index());
         sessions.put(p.getUniqueId(), s);
         s.begin(true);
@@ -198,8 +212,16 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
         Player p = s.player;
         s.end();
         sessions.remove(p.getUniqueId());
-        GenMenuApi.profile(p.getUniqueId(), "tutorial.state", "done");
-        GenMenuApi.profile(p.getUniqueId(), "tutorial.step", null);
+        UUID u = p.getUniqueId();
+        data.set(u, "state", "done");
+        data.set(u, "step", null);
+        data.set(u, "finished", stamp());
+        data.save();
+        // skipped steps = no reward (owner 27/11/2026: skip het thi tu chiu)
+        if (!data.list(u, "skipped").isEmpty()) {
+            send(p, "finished-skipped");
+            return;
+        }
         double money = cfg.num("finish.money", 5000);
         if (money > 0) GenMenuApi.money().give(p, money);
         for (String c : cfg.list("finish.commands")) {
@@ -212,20 +234,35 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
     void markDone(UUID u) {
         Session s = sessions.remove(u);
         if (s != null) s.end();
-        GenMenuApi.profile(u, "tutorial.state", "done");
-        GenMenuApi.profile(u, "tutorial.step", null);
+        data.set(u, "state", "done");
+        data.set(u, "step", null);
+        data.set(u, "finished", stamp());
     }
 
-    void reset(UUID u) {
+    /** Admin: the player does the tutorial again from the first step (now, or when he joins). Free buys stay used. */
+    void again(UUID u) {
         Session s = sessions.remove(u);
         if (s != null) s.end();
-        for (String k : List.of("tutorial.state", "tutorial.step", "tutorial.hidden", "tutorial.cube")) GenMenuApi.profile(u, k, null);
+        data.set(u, "state", "running");
+        data.set(u, "step", steps.all.isEmpty() ? null : steps.all.get(0).id());
+        data.set(u, "skipped", null);
+        data.set(u, "hidden", null);
+        data.set(u, "cube", null);
+        data.set(u, "started", stamp());
+        data.set(u, "finished", null);
+        Player p = Bukkit.getPlayer(u);
+        if (p != null) resume(p);
+    }
+
+    private static String stamp() {
+        return java.time.LocalDateTime.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"))
+                .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
     }
 
     void jump(Player p, Steps.Step st) {
         Session s = sessions.get(p.getUniqueId());
         if (s == null) {
-            GenMenuApi.profile(p.getUniqueId(), "tutorial.state", "running");
+            data.set(p.getUniqueId(), "state", "running");
             s = new Session(this, p, st.index());
             sessions.put(p.getUniqueId(), s);
         }
@@ -247,6 +284,7 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
         }
         s.skipConfirmAt = 0;
         Steps.Step st = s.step();
+        if (st != null) data.add(p.getUniqueId(), "skipped", st.id());
         send(p, "skipped", "step", st == null ? "-" : Text.plain(st.str("line", st.id())));
         advance(s);
     }
@@ -339,16 +377,16 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
         String flag;
         if (parts[0].equals("shop")) {
             if (!cfg.list("free.shop-steps").contains(step) || !cfg.list("free.shop").contains(mat)) return false;
-            flag = "tutorial.free.shop." + group;
+            flag = "shop." + group;
         } else if (parts[0].equals("enchant") && parts.length >= 3) {
             if (!cfg.list("free.enchant-steps").contains(step)) return false;
             if (!cfg.str("free.enchant." + group, "").equalsIgnoreCase(parts[2])) return false;
-            flag = "tutorial.free.enchant." + group;
+            flag = "enchant." + group;
         } else {
             return false;
         }
-        if (GenMenuApi.profile(p.getUniqueId(), flag) != null) return false;
-        GenMenuApi.profile(p.getUniqueId(), flag, "1");
+        if (data.list(p.getUniqueId(), "free").contains(flag)) return false;
+        data.add(p.getUniqueId(), "free", flag);
         send(p, "free-used", "item", pretty(mat) + (parts.length >= 3 ? " - " + pretty(parts[2]) : ""));
         return true;
     }
@@ -404,12 +442,17 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
         boolean first = !p.hasPlayedBefore();
         Bukkit.getScheduler().runTaskLater(this, () -> {
             if (!p.isOnline() || sessions.containsKey(p.getUniqueId())) return;
-            String st = state(p.getUniqueId());
+            UUID u = p.getUniqueId();
+            String st = state(u);
+            data.set(u, "name", p.getName());
             if ("running".equals(st)) {
                 resume(p);
-            } else if (st == null && ((first && cfg.bool("auto-start.new-players", true))
-                    || cfg.bool("auto-start.existing-players", false))) {
-                start(p);
+            } else if (st == null || st.equals("not-started")) {
+                if ((first && cfg.bool("auto-start.new-players", true)) || cfg.bool("auto-start.existing-players", false)) {
+                    start(p);
+                } else if (st == null) {
+                    data.set(u, "state", "not-started");
+                }
             }
         }, Math.max(1, cfg.integer("auto-start.delay-seconds", 3)) * 20L);
     }
@@ -476,12 +519,9 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
                     send(p, "shown");
                 }
             }
-            case "again" -> {
-                send(p, "again");
-                start(p);
-            }
             default -> {
-                if (s == null && state(p.getUniqueId()) == null) start(p);
+                String st = state(p.getUniqueId());
+                if (s == null && (st == null || st.equals("not-started"))) start(p);
                 GuideMenu.open(this, p);
             }
         }
@@ -492,7 +532,12 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
         if (!s.hasPermission("gentutorial.admin")) return true;
         String sub = a.length == 0 ? "" : a[0].toLowerCase(Locale.ROOT);
         if (sub.equals("reload")) {
+            // the file wins: what the owner edited by hand is read again, sessions follow it
+            for (Session x : sessions.values()) x.end();
+            sessions.clear();
+            data.load();
             load();
+            for (Player p : Bukkit.getOnlinePlayers()) resume(p);
             send(s, "reloaded");
             return true;
         }
@@ -500,30 +545,41 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
             send(s, "admin-help");
             return true;
         }
-        Player t = Bukkit.getPlayerExact(a[1]);
-        if (t == null) {
+        Player online = Bukkit.getPlayerExact(a[1]);
+        UUID u = online != null ? online.getUniqueId() : data.byName(a[1]);
+        if (u == null) {
             send(s, "admin-bad");
             return true;
         }
+        String name = online != null ? online.getName() : a[1];
         switch (sub) {
-            case "start" -> start(t);
-            case "reset" -> reset(t.getUniqueId());
-            case "done" -> markDone(t.getUniqueId());
+            case "info" -> {
+                send(s, "admin-info", "player", name, "state", dash(data.get(u, "state")), "step", dash(data.get(u, "step")),
+                        "skipped", data.list(u, "skipped").isEmpty() ? "-" : String.join(", ", data.list(u, "skipped")),
+                        "started", dash(data.get(u, "started")), "finished", dash(data.get(u, "finished")));
+                return true;
+            }
+            case "again" -> again(u);
+            case "done" -> markDone(u);
             case "step" -> {
                 Steps.Step st = a.length > 2 ? steps.byId(a[2]) : null;
-                if (st == null) {
+                if (st == null || online == null) {
                     send(s, "admin-bad");
                     return true;
                 }
-                jump(t, st);
+                jump(online, st);
             }
             default -> {
                 send(s, "admin-help");
                 return true;
             }
         }
-        send(s, "admin-done", "player", t.getName());
+        send(s, "admin-done", "player", name);
         return true;
+    }
+
+    private static String dash(String v) {
+        return v == null ? "-" : v;
     }
 
     @Override
@@ -531,11 +587,11 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
         List<String> out = new ArrayList<>();
         if (command.getName().equalsIgnoreCase("gentutorial")) {
             if (!s.hasPermission("gentutorial.admin")) return out;
-            if (a.length == 1) out.addAll(List.of("reload", "start", "reset", "step", "done"));
+            if (a.length == 1) out.addAll(List.of("reload", "info", "again", "step", "done"));
             else if (a.length == 2) for (Player p : Bukkit.getOnlinePlayers()) out.add(p.getName());
             else if (a.length == 3 && a[0].equalsIgnoreCase("step")) for (Steps.Step st : steps.all) out.add(st.id());
         } else if (a.length == 1) {
-            out.addAll(List.of("skip", "off", "on", "again"));
+            out.addAll(List.of("skip", "off", "on"));
         }
         String last = a.length == 0 ? "" : a[a.length - 1].toLowerCase(Locale.ROOT);
         out.removeIf(x -> !x.toLowerCase(Locale.ROOT).startsWith(last));

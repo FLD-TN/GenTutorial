@@ -10,11 +10,11 @@ softdepend: [PlaceholderAPI, GenShop, GenEnchant, GenPlayTime, GenEvents, GenCla
 commands:
   huongdan:
     description: Hướng dẫn người mới
-    usage: /huongdan [skip|off|on|again]
+    usage: /huongdan [skip|off|on]
     aliases: [guide, tutorial]
   gentutorial:
     description: GenTutorial admin
-    usage: /gentutorial <reload|start|reset|step|done> <người> [bước]
+    usage: /gentutorial <reload|info|again|step|done> <người> [bước]
 
 permissions:
   gentutorial.admin:
