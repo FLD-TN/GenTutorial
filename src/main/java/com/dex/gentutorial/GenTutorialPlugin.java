@@ -440,7 +440,8 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
             // the overlay in the title (pack players, chest menus of 1-6 rows)
             boolean want = (first >= 0 || bottom >= 0) && st != null && st.c().bool("focus", false)
                     && cfg.bool("highlight.focus", true) && hasPack(s.player)
-                    && top.getType() == InventoryType.CHEST && top.getSize() % 9 == 0;
+                    && ((top.getType() == InventoryType.CHEST && top.getSize() % 9 == 0)
+                    || (top.getType() == InventoryType.HOPPER && first >= 0));
             String cur = view.getTitle();
             String plain = cur;
             int a = cur.indexOf(FOCUS_START);
@@ -449,7 +450,8 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
             String next = plain;
             if (want) {
                 int rows = top.getSize() / 9;
-                char glyph = first >= 0 ? (char) (0xE100 + (rows - 1) * 64 + first) : (char) (0xE500 + (rows - 1) * 64 + bottom);
+                char glyph = top.getType() == InventoryType.HOPPER ? (char) (0xE700 + first)
+                        : first >= 0 ? (char) (0xE100 + (rows - 1) * 64 + first) : (char) (0xE500 + (rows - 1) * 64 + bottom);
                 next = FOCUS_START + glyph + FOCUS_END + plain;
             }
             if (!next.equals(cur)) view.setTitle(next);
