@@ -530,7 +530,7 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
         boolean pack = hasPack(p);
         String sub = cfg.str("menu-hint.subtitle", "&e&lChuyển sang ô công cụ số 9 rồi nhấn chuột phải");
         p.showTitle(net.kyori.adventure.title.Title.title(
-                pack ? Text.color("&f" + (char) 0xE801) : net.kyori.adventure.text.Component.empty(), Text.color(sub),
+                pack ? Text.color("&f" + (char) 0xE801 + (char) 0xE003 + (char) 0xE802) : net.kyori.adventure.text.Component.empty(), Text.color(sub),
                 net.kyori.adventure.title.Title.Times.times(Duration.ZERO, Duration.ofMillis(2500), Duration.ofMillis(300))));
         if (pack) p.sendActionBar(Text.color("&f" + (char) 0xE800));
         dimmed.add(p.getUniqueId());
