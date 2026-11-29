@@ -49,17 +49,18 @@ steps:
   # ---------------------------------------------------------------- Bước đầu tiên
   clan:
     type: CLAN
-    hint: 'Gõ &a/clan &frồi bấm &aTạo bang hội'
+    menu-path: ['=Thành viên bang hội']
+    hint: 'Bấm &eMenu &7(ô số 9) &ftrên thanh công cụ > &dBang Hội &f> &#8ED13ALập bang hội&f, nhập tên &7(hoặc gõ /clan)'
     line: 'Tạo hoặc vào &dBang hội'
-    bossbar: 'Gõ &a/clan &fvà bấm &aTạo bang hội &fđể lập &dBang hội&f!'
-    subtitle: 'Gõ &a/clan &fvà bấm &aTạo bang hội'
+    bossbar: 'Mở &eMenu &7(ô số 9) &f> &dBang Hội &f> &#8ED13ALập bang hội &7(/clan)'
+    subtitle: '&eMenu &7(ô số 9) &f> &dBang Hội &f> &#8ED13ALập bang hội'
     # menu /clan: nút Tạo bang hội, rồi nút Xác nhận của màn hình xác nhận
-    highlight: ['Tạo bang hội', '=Xác nhận']
+    highlight: ['Lập bang hội', 'Tạo bang hội', '=Xác nhận']
     focus: true
     chat:
       - '&d&lBANG HỘI &7| &fBang hội là nhóm của bạn. Cả bang dùng chung căn cứ và Generators.'
       - '&d&lBANG HỘI &7| &fChơi một mình? Cứ lập bang cho riêng bạn, mời bạn bè sau.'
-      - '&d&lBANG HỘI &7| &fGõ &a/clan&f, bấm &aTạo bang hội &fvà nhập tên. Lập bang được tặng &b1 Lõi Cube&f.'
+      - '&d&lBANG HỘI &7| &fMở &eMenu &f(ô số 9) > Bang Hội > &aLập bang hội &fvà nhập tên. Lập bang được tặng &b1 Lõi Cube&f.'
   cube:
     type: TELEPORT
     line: 'Tới &bCube &fcủa bạn'

@@ -366,6 +366,7 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
      * yellow frame on the slot to press. The menu items stay as they are.
      */
     private void highlight() {
+        hintTick++;
         for (Session s : sessions.values()) {
             try {
                 menuItemGlint(s);
@@ -500,6 +501,29 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
             }
             it.setItemMeta(m);
             s.player.getInventory().setItem(i, it);
+        }
+        menuHint(s, want);
+    }
+
+    private int hintTick;
+    private final java.util.Set<UUID> darkened = ConcurrentHashMap.newKeySet();
+
+    /**
+     * Owner 29/11/2026: many do not know the menu exists. While the step needs it and no menu is open: the screen
+     * darkens (Darkness effect) and the actionbar points at hotbar slot 9 (pack: a frame + arrow over the slot).
+     */
+    private void menuHint(Session s, boolean want) {
+        Player p = s.player;
+        if (!want) {
+            if (darkened.remove(p.getUniqueId())) p.removePotionEffect(org.bukkit.potion.PotionEffectType.DARKNESS);
+            return;
+        }
+        if (hintTick % 8 != 0) return;
+        if (hasPack(p)) p.sendActionBar(Text.color("&f" + (char) 0xE800));
+        else p.sendActionBar(Text.color(cfg.str("menu-hint.actionbar", "&e&lBấm ô số 9 trên thanh công cụ để mở Menu &f&l↓")));
+        if (cfg.bool("menu-hint.darkness", true)) {
+            p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.DARKNESS, 60, 0, true, false, false));
+            darkened.add(p.getUniqueId());
         }
     }
 

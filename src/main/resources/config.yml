@@ -124,3 +124,9 @@ pack:
   mode: send
   url: ''
   prompt: '&eGói hiển thị hướng dẫn của GenPvP (rất nhẹ)'
+
+# Bước cần mở Menu mà người học chưa mở menu nào: màn hình tối đi (hiệu ứng Darkness) và actionbar chỉ vào ô số 9
+# (có pack: khung vàng + mũi tên ngay trên ô số 9 của thanh công cụ; không pack: dòng chữ này). Item Menu lấp lánh.
+menu-hint:
+  darkness: true
+  actionbar: '&e&lBấm ô số 9 trên thanh công cụ để mở Menu &f&l↓'
