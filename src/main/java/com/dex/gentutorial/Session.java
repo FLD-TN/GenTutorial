@@ -289,7 +289,7 @@ final class Session {
         double dx = t.getX() - from.getX();
         double dz = t.getZ() - from.getZ();
         double dist = Math.sqrt(dx * dx + dz * dz);
-        String arrow = plugin.hasPack(player) ? String.valueOf((char) (0xE300 + sector(t))) : ARROWS[sector(t)];
+        String arrow = plugin.hasPack(player) ? Glyphs.of(0xE300 + sector(t)) : ARROWS[sector(t)];
         player.sendActionBar(Text.color(Text.fill(plugin.cfg().str("warzone-guide.actionbar",
                 "&f%arrow% &e%blocks% block &7- &aGenerators gần nhất"), "arrow", arrow, "blocks", (int) Math.round(dist))));
         if (dist < 2 || !plugin.cfg().bool("warzone-guide.trail", true)) return;

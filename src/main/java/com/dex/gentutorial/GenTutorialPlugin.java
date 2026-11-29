@@ -357,8 +357,8 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
     }
 
     /** Start of the focus overlay in a menu title: white, -8 px, then the overlay glyph, then back to the title. */
-    private static final String FOCUS_START = "\u00a7f\ue000";
-    private static final String FOCUS_END = "\ue001\u00a7r";
+    private static final String FOCUS_START = "\u00a7f" + Glyphs.of(0xE000);
+    private static final String FOCUS_END = Glyphs.of(0xE001) + "\u00a7r";
 
     /**
      * Lights the menu buttons the current step asks for (glint + "[Bấm vào đây]"). With {@code focus} and the
@@ -470,8 +470,8 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
             String next = plain;
             if (want) {
                 int rows = top.getSize() / 9;
-                char glyph = top.getType() == InventoryType.HOPPER ? (char) (0xE700 + first)
-                        : first >= 0 ? (char) (0xE100 + (rows - 1) * 64 + first) : (char) (0xE500 + (rows - 1) * 64 + bottom);
+                String glyph = top.getType() == InventoryType.HOPPER ? Glyphs.of(0xE700 + first)
+                        : first >= 0 ? Glyphs.of(0xE100 + (rows - 1) * 64 + first) : Glyphs.of(0xE500 + (rows - 1) * 64 + bottom);
                 next = FOCUS_START + glyph + FOCUS_END + plain;
             }
             if (!next.equals(cur)) view.setTitle(next);
@@ -532,7 +532,7 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
         String big = cfg.str("menu-hint.title", "&eChuyển sang Ô công cụ thứ 9");
         p.showTitle(net.kyori.adventure.title.Title.title(Text.color(pack ? dimTitle(big) : big), Text.color(sub),
                 net.kyori.adventure.title.Title.Times.times(Duration.ZERO, Duration.ofMillis(2500), Duration.ofMillis(300))));
-        if (pack) p.sendActionBar(Text.color("&f" + (char) 0xE800));
+        if (pack) p.sendActionBar(Text.color("&f" + Glyphs.of(0xE800)));
         dimmed.add(p.getUniqueId());
     }
 
@@ -542,18 +542,18 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
      */
     private static String dimTitle(String text) {
         int w = textWidth(text);
-        return "&f" + (char) 0xE801 + (char) 0xE003 + (char) 0xE802 + "&r" + space(-(160 + w / 2)) + text + "&r"
+        return "&f" + Glyphs.of(0xE801) + Glyphs.of(0xE003) + Glyphs.of(0xE802) + "&r" + space(-(160 + w / 2)) + text + "&r"
                 + space(160 - w / 2);
     }
 
     /** Spacer glyphs of the tutorial pack: U+E010+i = -(2^i) px, U+E020+i = +(2^i) px. */
     private static String space(int px) {
         StringBuilder sb = new StringBuilder();
-        int base = px < 0 ? 0xE010 : 0xE020;
+        int base = px < 0 ? 0xE010 : 0xE020;  // old code points, see Glyphs
         int n = Math.abs(px);
         for (int i = 8; i >= 0; i--) {
             while (n >= (1 << i)) {
-                sb.append((char) (base + i));
+                sb.append(Glyphs.of(base + i));
                 n -= 1 << i;
             }
         }
@@ -703,11 +703,62 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
         return plus1;
     }
 
-    /** Whether the player loaded the tutorial pack (config pack.mode: send = ours, server = the server pack, off). */
+    /** Whether the player loaded the tutorial pack (pack.mode: see {@link #packMode()}). */
     boolean hasPack(Player p) {
-        String mode = cfg.str("pack.mode", "send").toLowerCase(Locale.ROOT);
-        if (mode.equals("off")) return false;
+        if (packMode().equals("off")) return false;
         return packLoaded.contains(p.getUniqueId());
+    }
+
+    /**
+     * pack.mode: send = this plugin sends gentutorial-pack.zip (pack.url); itemsadder = the pack is put into
+     * ItemsAdder's contents and comes with its pack (any pack loaded counts); server = merged by hand into the server
+     * pack; off. auto (default) = itemsadder when ItemsAdder is installed, else send.
+     */
+    String packMode() {
+        String mode = cfg.str("pack.mode", "auto").toLowerCase(Locale.ROOT).trim();
+        if (mode.equals("auto")) {
+            return Bukkit.getPluginManager().getPlugin("ItemsAdder") != null ? "itemsadder" : "send";
+        }
+        return mode;
+    }
+
+    /**
+     * pack.mode itemsadder: the pack (without pack.mcmeta) in plugins/ItemsAdder/contents/gentutorial/resourcepack,
+     * written again only when the bundled pack changed (.gentutorial-pack.sha1): then /iazip once.
+     */
+    private void installIntoItemsAdder(byte[] zip) {
+        if (!packMode().equals("itemsadder")) return;
+        File ia = new File(getDataFolder().getParentFile(), "ItemsAdder");
+        File root = new File(ia, "contents" + File.separator + "gentutorial");
+        File marker = new File(root, ".gentutorial-pack.sha1");
+        String hash = java.util.HexFormat.of().formatHex(packHash);
+        try {
+            if (marker.isFile() && java.nio.file.Files.readString(marker.toPath()).trim().equals(hash)) return;
+            File rp = new File(root, "resourcepack");
+            if (rp.isDirectory()) {
+                try (var walk = java.nio.file.Files.walk(rp.toPath())) {
+                    for (java.nio.file.Path f : walk.sorted(java.util.Comparator.reverseOrder()).toList()) {
+                        java.nio.file.Files.delete(f);
+                    }
+                }
+            }
+            int n = 0;
+            try (var in = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(zip))) {
+                for (java.util.zip.ZipEntry e; (e = in.getNextEntry()) != null; ) {
+                    if (e.isDirectory() || !e.getName().startsWith("assets/")) continue;
+                    File out = new File(rp, e.getName().replace('/', File.separatorChar));
+                    if (!out.toPath().normalize().startsWith(rp.toPath().normalize())) continue;
+                    out.getParentFile().mkdirs();
+                    java.nio.file.Files.write(out.toPath(), in.readAllBytes());
+                    n++;
+                }
+            }
+            java.nio.file.Files.writeString(marker.toPath(), hash);
+            getLogger().warning("Tutorial pack (" + n + " files) put into plugins/ItemsAdder/contents/gentutorial: "
+                    + "run /iazip once so players get it with the ItemsAdder pack");
+        } catch (java.io.IOException ex) {
+            getLogger().warning("Cannot put the tutorial pack into ItemsAdder: " + ex.getMessage());
+        }
     }
 
     /** Owner 27/11/2026: a new clan (one member, no cube) gets 1 Lõi Cube, once per player per season. */
@@ -808,13 +859,14 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
             saveResource("gentutorial-pack.zip", true);
             byte[] zip = java.nio.file.Files.readAllBytes(new File(getDataFolder(), "gentutorial-pack.zip").toPath());
             packHash = java.security.MessageDigest.getInstance("SHA-1").digest(zip);
+            installIntoItemsAdder(zip);
         } catch (Exception ex) {
             getLogger().warning("Cannot prepare gentutorial-pack.zip: " + ex.getMessage());
         }
     }
 
     private void sendPack(Player p) {
-        if (!cfg.str("pack.mode", "send").equalsIgnoreCase("send")) return;
+        if (!packMode().equals("send")) return;
         String url = cfg.str("pack.url", "");
         if (url.isBlank() || packHash == null) return;
         p.addResourcePack(PACK_ID, url, packHash, Text.legacy(cfg.str("pack.prompt", "")), false);
@@ -831,8 +883,8 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
 
     @EventHandler
     public void onPackStatus(org.bukkit.event.player.PlayerResourcePackStatusEvent event) {
-        String mode = cfg.str("pack.mode", "send").toLowerCase(Locale.ROOT);
-        if (mode.equals("send") && !PACK_ID.equals(event.getID())) return;
+        // itemsadder / server: the server's pack (whatever id it is sent with) carries the tutorial glyphs
+        if (packMode().equals("send") && !PACK_ID.equals(event.getID())) return;
         UUID u = event.getPlayer().getUniqueId();
         switch (event.getStatus()) {
             case SUCCESSFULLY_LOADED -> packLoaded.add(u);

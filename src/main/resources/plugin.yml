@@ -5,7 +5,7 @@ api-version: '1.21'
 author: Dex
 description: GenPvP tutorial - hands-on first steps for new players (scoreboard, bossbar, glowing blocks, menu hints)
 depend: [GenCore]
-softdepend: [PlaceholderAPI, GenShop, GenEnchant, GenPlayTime, GenEvents, GenClans]
+softdepend: [PlaceholderAPI, GenShop, GenEnchant, GenPlayTime, GenEvents, GenClans, ItemsAdder]
 
 commands:
   huongdan:

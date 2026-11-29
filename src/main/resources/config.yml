@@ -118,11 +118,15 @@ finish:
     - 'genadmin give %player% buff money 1'
 
 # Pack hướng dẫn (khung vàng + làm tối menu). File: plugins/GenTutorial/gentutorial-pack.zip (plugin ghi lại mỗi lần bật).
-# mode: send = plugin gửi pack này (cần url), server = đã gộp pack này vào pack của server, off = không dùng.
-# Cách dùng send: up file gentutorial-pack.zip lên mc-packs.net (hoặc host bất kỳ), dán link tải trực tiếp vào url,
-# /gentutorial reload. Không bắt buộc: người từ chối vẫn chơi bình thường (ô cần bấm chỉ lấp lánh).
+# mode:
+#   auto (mặc định) = có ItemsAdder thì như itemsadder, không có thì như send
+#   itemsadder = plugin tự chép pack vào plugins/ItemsAdder/contents/gentutorial (chỉ chép lại khi pack đổi, console
+#                báo), gõ /iazip 1 lần là pack đi kèm pack của ItemsAdder. Không cần url
+#   send = plugin tự gửi pack này (up gentutorial-pack.zip lên mc-packs.net, dán link tải trực tiếp vào url)
+#   server = đã tự gộp pack này vào pack của server; off = không dùng
+# Không bắt buộc: người từ chối pack vẫn chơi bình thường (ô cần bấm chỉ lấp lánh).
 pack:
-  mode: send
+  mode: auto
   url: ''
   prompt: '&eGói hiển thị hướng dẫn của GenPvP (rất nhẹ)'
 
