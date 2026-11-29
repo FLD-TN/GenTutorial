@@ -39,6 +39,7 @@ visuals:
   # dòng dưới chữ: mũi tam giác chỉ xuống ô cần đặt ('' = không có)
   place-pointer: '&7▼'
   stand-text: '&e&lĐỨNG Ở ĐÂY'
+  click-text: '&e&lCHUỘT PHẢI VÀO ĐÂY'
   place-text-scale: 2.2
   # độ cao chữ tính từ đáy ô cần đặt
   place-text-height: 1.15

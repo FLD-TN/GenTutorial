@@ -424,13 +424,15 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
                     }
                 }
             }
-            String title = PlainTextComponentSerializer.plainText().serialize(view.title()).toLowerCase(Locale.ROOT);
+            // the CURRENT title: GenCore's menu changes tab with setTitle, title() keeps the one it opened with
+            String title = org.bukkit.ChatColor.stripColor(view.getTitle()).toLowerCase(Locale.ROOT);
             boolean skip = false;
             for (String t : cfg.list("highlight.skip-titles")) if (!t.isBlank() && title.contains(t.toLowerCase(Locale.ROOT))) skip = true;
             int first = skip ? -1 : light(top, names, mats);
             // the item to pick in the player's bag (enchant menu), shown through the pack overlay only
             int bottom = -1;
-            if (!skip && first < 0 && !inv.isEmpty()) {
+            boolean inMenuOfStep = st != null && inMenu(st, title);
+            if (!skip && first < 0 && !inv.isEmpty() && inMenuOfStep) {
                 ItemStack[] bag = s.player.getInventory().getStorageContents();
                 for (int i = 0; i < bag.length && i < 36; i++) {
                     if (bag[i] != null && inv.contains(bag[i].getType().name())) {
@@ -441,7 +443,7 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
             }
             // the main menu (owner 29/11/2026: guide through the menu): the tab of the step, else the "Đổi menu" button
             if (!skip && first < 0 && bottom < 0 && st != null && !s.hidden && holderName.equals("MenuFrame")
-                    && !st.list("menu-path").isEmpty()) {
+                    && !st.list("menu-path").isEmpty() && !inMenuOfStep && !boughtAlready(s, st)) {
                 List<String> path = new ArrayList<>(st.list("menu-path"));
                 java.util.Collections.reverse(path);
                 for (String n : path) {
@@ -482,7 +484,7 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
     private void menuItemGlint(Session s) {
         Steps.Step st = s.step();
         var top = s.player.getOpenInventory().getTopInventory();
-        boolean want = st != null && !s.hidden && !st.list("menu-path").isEmpty()
+        boolean want = st != null && !s.hidden && !st.list("menu-path").isEmpty() && !boughtAlready(s, st)
                 && (top.getType() == InventoryType.CRAFTING || top.getType() == InventoryType.PLAYER);
         var items = GenCorePlugin.instance().items();
         ItemStack[] inv = s.player.getInventory().getContents();
@@ -525,6 +527,20 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
             p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.DARKNESS, 60, 0, true, false, false));
             darkened.add(p.getUniqueId());
         }
+    }
+
+    /** The step's own menus are open: its tab title (menu-path without =) or one of {@code inventory-in}. */
+    private static boolean inMenu(Steps.Step st, String title) {
+        List<String> names = new ArrayList<>(st.list("inventory-in"));
+        for (String n : st.list("menu-path")) names.add(n.startsWith("=") ? n.substring(1) : n);
+        for (String n : names) if (!n.isBlank() && title.contains(n.toLowerCase(Locale.ROOT))) return true;
+        return false;
+    }
+
+    /** highlight-unless-kind satisfied (Điểm hồi sinh bought): no more pointing at the shop / menu. */
+    private static boolean boughtAlready(Session s, Steps.Step st) {
+        String unless = st.str("highlight-unless-kind", "");
+        return !unless.isEmpty() && s.countKind(unless) > 0;
     }
 
     /** Glints the slots matching the names / materials (a name starting with = must match whole); first slot or -1. */
@@ -770,7 +786,7 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
         if (!(event.getPlayer() instanceof Player p)) return;
         Session s = sessions.get(p.getUniqueId());
         if (s == null) return;
-        String title = PlainTextComponentSerializer.plainText().serialize(event.getView().title());
+        String title = org.bukkit.ChatColor.stripColor(event.getView().getTitle());
         s.onMenuOpened(title, event.getInventory().getHolder());
     }
 

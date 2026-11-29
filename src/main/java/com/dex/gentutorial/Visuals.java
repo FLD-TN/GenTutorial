@@ -118,6 +118,34 @@ final class Visuals {
         });
     }
 
+    /** The outline of a block that is there (a generator): pack box slightly bigger, else glowing glass. */
+    void outline(String key, Location block) {
+        if (plugin.hasPack(viewer) && !plugin.cfg().str("visuals.outline-model", "gentutorial:outline").isBlank()) {
+            NamespacedKey model = NamespacedKey.fromString(plugin.cfg().str("visuals.outline-model", "gentutorial:outline"));
+            keep(key, ItemDisplay.class, block.clone().add(0.5, 0.5, 0.5), d -> {
+                ItemStack it = new ItemStack(Material.PAPER);
+                ItemMeta meta = it.getItemMeta();
+                meta.setItemModel(model);
+                it.setItemMeta(meta);
+                d.setItemStack(it);
+                d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
+                d.setBrightness(new Display.Brightness(15, 15));
+                d.setViewRange(2f);
+                d.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(1.03f, 1.03f, 1.03f),
+                        new Quaternionf()));
+            });
+            return;
+        }
+        keep(key, BlockDisplay.class, block.clone(), d -> {
+            d.setBlock(Material.GLASS.createBlockData());
+            d.setGlowing(true);
+            d.setGlowColorOverride(color());
+            d.setViewRange(2f);
+            d.setTransformation(new Transformation(new Vector3f(-0.015f, -0.015f, -0.015f), new Quaternionf(),
+                    new Vector3f(1.03f, 1.03f, 1.03f), new Quaternionf()));
+        });
+    }
+
     /** Floating text centred above a block position. */
     void text(String key, Location block, double height, String text, double scale) {
         Location at = block.clone().add(0.5, height, 0.5);

@@ -256,8 +256,8 @@ final class Session {
         if ((s.type().equals("OPEN_MENU") || s.type().equals("COMMAND")) && !flag) {
             var top = player.getOpenInventory().getTopInventory();
             if (top.getType() != org.bukkit.event.inventory.InventoryType.CRAFTING) {
-                onMenuOpened(net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText()
-                        .serialize(player.getOpenInventory().title()), top.getHolder(false));
+                // the current title (tabs of GenCore's menu change it with setTitle)
+                onMenuOpened(org.bukkit.ChatColor.stripColor(player.getOpenInventory().getTitle()), top.getHolder(false));
             }
         }
         updateBoard(s, p);
@@ -395,6 +395,7 @@ final class Session {
             case "ENCHANT" -> enchanted(s);
             case "WORLD" -> new int[]{inWarzone() ? 1 : 0, 1};
             case "WARZONE_DROPS" -> new int[]{counter, need};
+            case "SPAWN" -> new int[]{GenMenuApi.inSpawn(player.getLocation()) ? 1 : 0, 1};
             case "HOME" -> new int[]{clan != null && clan.equals(GenMenuApi.cubeOwner(player.getLocation())) ? 1 : 0, 1};
             default -> new int[]{flag ? 1 : 0, 1}; // OPEN_MENU, GEN_MENU, COMMAND, EVENT
         };
@@ -622,10 +623,21 @@ final class Session {
                 Entity pile = nearestPile();
                 if (pile != null) visuals.arrow("pile", pile.getLocation().getBlock().getLocation(), 1.6);
             }
-            case "SELL", "GEN_MENU", "GEN_UPGRADE" -> {
-                if (!s.type().equals("SELL")) {
-                    BlockPos g = nearestGen();
-                    if (g != null && g.block() != null) visuals.arrow("gen", g.block().getLocation(), 1.4);
+            case "GEN_MENU" -> {
+                // owner 29/11/2026: "right click here" over the generator, its outline lit
+                BlockPos g = nearestGen();
+                if (g != null && g.block() != null) {
+                    visuals.outline("gen-outline", g.block().getLocation());
+                    visuals.text("gen-click", g.block().getLocation(), plugin.cfg().num("visuals.place-text-height", 1.15),
+                            plugin.cfg().str("visuals.click-text", "&e&lCHUỘT PHẢI VÀO ĐÂY") + "\n"
+                                    + plugin.cfg().str("visuals.place-pointer", "&7▼"), plugin.cfg().num("visuals.place-text-scale", 2.2));
+                }
+            }
+            case "GEN_UPGRADE" -> {
+                BlockPos g = nearestGen();
+                if (g != null && g.block() != null) {
+                    visuals.outline("gen-outline", g.block().getLocation());
+                    visuals.arrow("gen", g.block().getLocation(), 1.4);
                 }
             }
             case "WARZONE_DROPS" -> {

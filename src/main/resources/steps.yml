@@ -16,7 +16,8 @@
 #   ITEMS (kind: GENERATOR / PROTECTION, đủ amount trong túi + đã đặt) | PLACE_GENS | PICKUP (nhặt đồ máy) |
 #   SELL (bán đồ máy) | GEN_MENU (mở menu Generators) | GEN_UPGRADE | OPEN_MENU | WALL | BEACON | COMMAND |
 #   GEAR (kiếm, cúp, 4 món giáp) | ENCHANT (group: SWORD / PICKAXE / ARMOR, enchant) | EVENT (event: tín hiệu) |
-#   WORLD (worlds) | WARZONE_DROPS (nhặt amount đồ máy ở warzone) | HOME (về cube của bang)
+#   WORLD (worlds) | WARZONE_DROPS (nhặt amount đồ máy ở warzone) | HOME (về cube của bang) | SPAWN (tới khu spawn)
+#   inventory-in: tên menu (tiêu đề) mà món trong túi (highlight-inventory) mới được chỉ
 
 chapters:
   first:
@@ -43,7 +44,7 @@ chapters:
     name: '&a&lPHẦN THƯỞNG'
     done-title: '&a&lHOÀN THÀNH!'
     done-subtitle: '&fChúc bạn chơi vui tại GenPvP'
-    steps: [playtime-open, playtime-claim, warzone, warzone-drops, warzone-sell, home, events]
+    steps: [playtime-open, playtime-claim, warzone, warzone-drops, warzone-sell, home, events, spawn]
 
 steps:
   # ---------------------------------------------------------------- Bước đầu tiên
@@ -78,7 +79,7 @@ steps:
     subtitle: 'Lõi Cube trong túi: chuột phải vào &eô phát sáng'
     chat:
       - '&b&lLÕI CUBE &7| &fLõi Cube chiếm Cube này cho bang. Chỉ bang bạn được xây ở đây.'
-      - '&b&lLÕI CUBE &7| &fMất Lõi Cube = Generators trong Cube có thể bị cướp. Hãy bảo vệ nó!'
+      - '&b&lLÕI CUBE &7| &c&lMất &b&lLõi Cube &c&lsẽ khiến các Generators không hoạt động, bị kẻ địch đánh cắp và khiến bạn có thể bị giết. Hãy bảo vệ &b&lLõi Cube &c&lbằng mọi giá!'
     done-title: '&a&lĐÃ CHIẾM CUBE!'
     done-subtitle: '&fTiếp theo: mua Generators'
   buy-gens:
@@ -149,9 +150,9 @@ steps:
     line: 'Mở shop &9Block thủ'
     bossbar: 'Mở &eMenu &7(ô số 9) &f> &6Cửa Hàng &f> &#B57BFFBlock thủ &7(/blocks)'
     subtitle: '&eMenu &7(ô số 9) &f> &6Cửa Hàng &f> &#B57BFFBlock thủ'
-    highlight: ['Block thủ']
     chat:
       - '&9&lBLOCK THỦ &7| &fBlock thủ chịu được nhiều nhát đập. Bọc căn cứ để kẻ địch khó raid.'
+      - '&9&lBLOCK THỦ &7| &c&lHãy dùng &9&lBlock Thủ &c&lđể kiên cố xung quanh &b&lLõi Cube &c&lvà căn cứ để ngăn chặn kẻ địch tấn công! &9&lBlock Thủ &c&lcó thể bị phá bởi cúp hoặc các loại &6&lBomb &c&lđặc biệt!'
   buy-blocks:
     type: ITEMS
     menu-path: ['=Block thủ']
@@ -227,7 +228,6 @@ steps:
     menu-path: ['=Phù phép']
     hint: 'Bấm &eMenu &7(ô số 9) &ftrên thanh công cụ > &cChiến Đấu &f> &#B57BFFPhù phép &7(hoặc gõ /enchants)'
     menus: ['Phù phép', 'Chọn vật phẩm', 'Chọn phù phép']
-    highlight-inventory: [WOODEN_SWORD]
     focus: true
     line: 'Mở menu &5Phù phép'
     bossbar: 'Mở &eMenu &7(ô số 9) &f> &cChiến Đấu &f> &#B57BFFPhù phép &7(/enchants)'
@@ -271,6 +271,7 @@ steps:
     highlight: ['Efficiency I -', '=Efficiency I']
     highlight-inventory: [WOODEN_PICKAXE, STONE_PICKAXE, IRON_PICKAXE, GOLDEN_PICKAXE, COPPER_PICKAXE, DIAMOND_PICKAXE, NETHERITE_PICKAXE]
     focus: true
+    inventory-in: ['Chọn vật phẩm', 'Chọn phù phép', 'Nâng cấp']
 
   # ---------------------------------------------------------------- Phần thưởng
   playtime-open:
@@ -313,7 +314,7 @@ steps:
       - '&c&lWARZONE &7| &fGenerators ở Warzone không của ai. Ai tới trước nhặt trước!'
   warzone-sell:
     type: SELL
-    hint: 'Cầm &aGenerator drop &frồi chuột phải, hoặc gõ &a/sell'
+    hint: 'Cầm &aGenerator drop &fvừa nhặt rồi chuột phải, hoặc gõ &a/sell'
     line: 'Bán &aGenerator drop &fở &cWarzone'
     bossbar: 'Cầm &aGenerator drop &fvừa nhặt và &aChuột phải &fđể bán! &7(/sell)'
     subtitle: 'Bán &aGenerator drop &fvừa nhặt'
@@ -338,3 +339,13 @@ steps:
     subtitle: '&eMenu &7(ô số 9) &f> &cChiến Đấu &f> &#FF5555Sự kiện'
     chat:
       - '&6&lSỰ KIỆN &7| &fKOTH, Cứ Điểm, Phòng Kho Báu... có lịch hằng ngày. Xem ở &a/events&f.'
+  spawn:
+    type: SPAWN
+    hint: 'Gõ &a/spawn &fđể ra khu Spawn'
+    line: 'Ra khu &eSpawn'
+    bossbar: 'Gõ &a/spawn &fđể ra khu &eSpawn&f!'
+    subtitle: 'Gõ &a/spawn'
+    chat:
+      - '&e&lSPAWN &7| &fSpawn là khu an toàn: không PvP, không ai phá được gì.'
+      - '&e&lSPAWN &7| &fỞ đây có các NPC, Crate (rương quà mở bằng chìa khoá) và bảng xếp hạng.'
+      - '&e&lSPAWN &7| &fGhé Spawn để mở quà, xem sự kiện và gặp người chơi khác.'
