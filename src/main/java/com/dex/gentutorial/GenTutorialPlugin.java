@@ -508,25 +508,32 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
     }
 
     private int hintTick;
-    private final java.util.Set<UUID> darkened = ConcurrentHashMap.newKeySet();
+    private final java.util.Set<UUID> dimmed = ConcurrentHashMap.newKeySet();
 
     /**
-     * Owner 29/11/2026: many do not know the menu exists. While the step needs it and no menu is open: the screen
-     * darkens (Darkness effect) and the actionbar points at hotbar slot 9 (pack: a frame + arrow over the slot).
+     * Owner 29/11/2026: many do not know the menu exists. While the step needs it and no menu is open: the screen is
+     * dimmed down to the hotbar (title glyph of the pack), a frame + arrow sits on hotbar slot 9 (actionbar glyph, no
+     * text) and the subtitle says what to do. Without the pack: only the subtitle. Not over the step's own title.
      */
     private void menuHint(Session s, boolean want) {
         Player p = s.player;
-        if (!want) {
-            if (darkened.remove(p.getUniqueId())) p.removePotionEffect(org.bukkit.potion.PotionEffectType.DARKNESS);
+        // a step that just began shows its own title: no dim over it, and no clearing it either
+        boolean recent = System.currentTimeMillis() - s.beganAt < cfg.integer("menu-hint.delay-seconds", 5) * 1000L;
+        if (!want || recent) {
+            if (dimmed.remove(p.getUniqueId()) && !recent) {
+                p.clearTitle();
+                p.sendActionBar(net.kyori.adventure.text.Component.empty());
+            }
             return;
         }
-        if (hintTick % 8 != 0) return;
-        if (hasPack(p)) p.sendActionBar(Text.color("&f" + (char) 0xE800));
-        else p.sendActionBar(Text.color(cfg.str("menu-hint.actionbar", "&e&lBấm ô số 9 trên thanh công cụ để mở Menu &f&l↓")));
-        if (cfg.bool("menu-hint.darkness", true)) {
-            p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.DARKNESS, 60, 0, true, false, false));
-            darkened.add(p.getUniqueId());
-        }
+        if (hintTick % 4 != 0 && dimmed.contains(p.getUniqueId())) return;
+        boolean pack = hasPack(p);
+        String sub = cfg.str("menu-hint.subtitle", "&e&lChuyển sang ô công cụ số 9 rồi nhấn chuột phải");
+        p.showTitle(net.kyori.adventure.title.Title.title(
+                pack ? Text.color("&f" + (char) 0xE801) : net.kyori.adventure.text.Component.empty(), Text.color(sub),
+                net.kyori.adventure.title.Title.Times.times(Duration.ZERO, Duration.ofMillis(2500), Duration.ofMillis(300))));
+        if (pack) p.sendActionBar(Text.color("&f" + (char) 0xE800));
+        dimmed.add(p.getUniqueId());
     }
 
     /** The step's own menus are open: its tab title (menu-path without =) or one of {@code inventory-in}. */

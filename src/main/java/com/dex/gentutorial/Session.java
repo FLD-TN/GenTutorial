@@ -56,6 +56,8 @@ final class Session {
     private int finderTicks;
     private long nextFindAt;
     long skipConfirmAt;
+    /** When the current step began (the menu hint waits until its title is over). */
+    long beganAt;
     private int tick;
 
     /** Board lines for the placeholders (read from any thread). */
@@ -91,6 +93,7 @@ final class Session {
         finderTicks = 0;
         nextFindAt = 0;
         plugin.data().set(id, "step", s.id());
+        beganAt = System.currentTimeMillis();
         if (!announce) return;
         player.showTitle(Title.title(Text.color(plugin.msg().str("step-title", "&a&lHƯỚNG DẪN")),
                 Text.color(fill(s, s.str("subtitle", ""))),
