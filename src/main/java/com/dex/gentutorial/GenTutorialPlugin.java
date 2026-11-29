@@ -1008,6 +1008,8 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
             sessions.clear();
             data.load();
             load();
+            // pack.mode may have changed (e.g. to itemsadder): the pack goes into ItemsAdder now if it is not there yet
+            preparePack();
             for (Player p : Bukkit.getOnlinePlayers()) resume(p);
             send(s, "reloaded");
             return true;
