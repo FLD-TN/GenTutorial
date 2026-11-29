@@ -193,6 +193,9 @@ final class Session {
                 if (holder instanceof com.dex.gencore.gui.GenMenu) flag = true;
             }
             case "OPEN_MENU", "COMMAND" -> {
+                // the main menu on the step's tab (its title does not always name the tab)
+                if (holder instanceof com.dex.gencore.menu.MenuFrame f
+                        && GenTutorialPlugin.menuTabs(s).contains(f.currentTabId())) flag = true;
                 for (String m : s.list("menus")) if (!m.isBlank() && t.contains(m.toLowerCase(Locale.ROOT))) flag = true;
             }
             default -> {

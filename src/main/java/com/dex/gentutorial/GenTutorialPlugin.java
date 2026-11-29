@@ -431,7 +431,7 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
             int first = skip ? -1 : light(top, names, mats);
             // the item to pick in the player's bag (enchant menu), shown through the pack overlay only
             int bottom = -1;
-            boolean inMenuOfStep = st != null && inMenu(st, title);
+            boolean inMenuOfStep = st != null && inMenu(st, title, holder);
             if (!skip && first < 0 && !inv.isEmpty() && inMenuOfStep) {
                 ItemStack[] bag = s.player.getInventory().getStorageContents();
                 for (int i = 0; i < bag.length && i < 36; i++) {
@@ -587,7 +587,42 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
         return w;
     }
 
-    /** The step's own menus are open: its tab title (menu-path without =) or one of {@code inventory-in}. */
+    /**
+     * The step's own menus are open: the main menu on the step's tab (by tab id: tab titles do not always say the
+     * tab's name, the enchant tab's does not), its tab title (menu-path without =) or one of {@code inventory-in}.
+     */
+    static boolean inMenu(Steps.Step st, String title, Object holder) {
+        if (holder instanceof com.dex.gencore.menu.MenuFrame f) {
+            List<String> tabs = menuTabs(st);
+            if (!tabs.isEmpty()) return tabs.contains(f.currentTabId());
+        }
+        return inMenu(st, title);
+    }
+
+    /**
+     * Tab ids of the main menu that are the step's menu: {@code menu-tab} of steps.yml, else from the menu-path
+     * labels (defaults in code so older steps.yml files work as they are).
+     */
+    static List<String> menuTabs(Steps.Step st) {
+        List<String> out = new ArrayList<>(st.list("menu-tab"));
+        if (!out.isEmpty()) return out;
+        for (String n : st.list("menu-path")) {
+            String id = DEFAULT_TABS.get((n.startsWith("=") ? n.substring(1) : n).toLowerCase(Locale.ROOT));
+            if (id != null) out.add(id);
+        }
+        return out;
+    }
+
+    private static final java.util.Map<String, String> DEFAULT_TABS = java.util.Map.of(
+            "phù phép", "enchant",
+            "block thủ", "shop:protection",
+            "turret & tiện ích", "shop:utility+turrets",
+            "chiến đấu & công cụ", "shop:tools+combat",
+            "generators", "shop:generators",
+            "quà online", "playtime",
+            "sự kiện", "events",
+            "thành viên bang hội", "team-members");
+
     private static boolean inMenu(Steps.Step st, String title) {
         List<String> names = new ArrayList<>(st.list("inventory-in"));
         for (String n : st.list("menu-path")) names.add(n.startsWith("=") ? n.substring(1) : n);

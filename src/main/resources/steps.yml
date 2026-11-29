@@ -8,6 +8,7 @@
 #   focus: true = menu tối đi, khung vàng ở ô cần bấm (pack hướng dẫn)
 #   highlight-inventory: loại item trong túi người chơi cần bấm (menu Phù phép), khung vàng qua pack
 #   menu-path: nút tab trong Menu (ô số 9) dẫn tới chỗ cần bấm; chưa thấy thì chỉ nút Đổi menu
+#   menu-tab: mã tab của Menu tính là đang ở đúng chỗ (vd enchant, shop:protection); bỏ trống = tự suy từ menu-path
 #   stand-spot: true (COMMAND) = phải đứng vào ô có viền xanh trong căn cứ khi gõ lệnh
 #   menus: tên menu (tiêu đề chứa chữ này) tính là đã mở (type OPEN_MENU); commands: lệnh tính là đã làm (type COMMAND)
 #   done-title / done-subtitle: title riêng khi xong bước (không có = không hiện)
