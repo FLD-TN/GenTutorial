@@ -127,8 +127,10 @@ pack:
   prompt: '&eGói hiển thị hướng dẫn của GenPvP (rất nhẹ)'
 
 # Bước cần mở Menu mà người học chưa mở menu nào: màn hình phủ xám tới trên thanh công cụ, khung vàng + mũi tên ở
-# ô số 9 (pack hướng dẫn), dòng chữ dưới đây ở giữa màn hình. Không có pack: chỉ dòng chữ. Item Menu lấp lánh.
+# ô số 9 (pack hướng dẫn), 2 dòng chữ dưới đây ở giữa màn hình. Không có pack: chỉ 2 dòng chữ. Item Menu lấp lánh.
 # delay-seconds: chờ title của bước hiện xong rồi mới phủ
 menu-hint:
-  subtitle: '&e&lChuyển sang ô công cụ số 9 rồi nhấn chuột phải'
+  # 2 dòng (title / subtitle chỉ có 1 dòng mỗi cái): dòng to nằm giữa lớp xám, dòng nhỏ bên dưới. Giữ ngắn để vừa màn hình nhỏ
+  title: '&e&lÔ CÔNG CỤ SỐ 9'
+  subtitle: '&fChuyển sang rồi nhấn chuột phải'
   delay-seconds: 5

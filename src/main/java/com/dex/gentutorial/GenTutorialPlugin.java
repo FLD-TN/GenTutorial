@@ -528,12 +528,63 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
         }
         if (hintTick % 4 != 0 && dimmed.contains(p.getUniqueId())) return;
         boolean pack = hasPack(p);
-        String sub = cfg.str("menu-hint.subtitle", "&e&lChuyển sang ô công cụ số 9 rồi nhấn chuột phải");
-        p.showTitle(net.kyori.adventure.title.Title.title(
-                pack ? Text.color("&f" + (char) 0xE801 + (char) 0xE003 + (char) 0xE802) : net.kyori.adventure.text.Component.empty(), Text.color(sub),
+        String sub = cfg.str("menu-hint.subtitle", "&fChuyển sang rồi nhấn chuột phải");
+        String big = cfg.str("menu-hint.title", "&e&lÔ CÔNG CỤ SỐ 9");
+        p.showTitle(net.kyori.adventure.title.Title.title(Text.color(pack ? dimTitle(big) : big), Text.color(sub),
                 net.kyori.adventure.title.Title.Times.times(Duration.ZERO, Duration.ofMillis(2500), Duration.ofMillis(300))));
         if (pack) p.sendActionBar(Text.color("&f" + (char) 0xE800));
         dimmed.add(p.getUniqueId());
+    }
+
+    /**
+     * The dim (321 px: two halves) with a line of text centred on it: dim, back by 160 + w/2, the text, on by 160 - w/2
+     * (w = estimated width of the text), so the whole is 321 px wide and both stay centred.
+     */
+    private static String dimTitle(String text) {
+        int w = textWidth(text);
+        return "&f" + (char) 0xE801 + (char) 0xE003 + (char) 0xE802 + "&r" + space(-(160 + w / 2)) + text + "&r"
+                + space(160 - w / 2);
+    }
+
+    /** Spacer glyphs of the tutorial pack: U+E010+i = -(2^i) px, U+E020+i = +(2^i) px. */
+    private static String space(int px) {
+        StringBuilder sb = new StringBuilder();
+        int base = px < 0 ? 0xE010 : 0xE020;
+        int n = Math.abs(px);
+        for (int i = 8; i >= 0; i--) {
+            while (n >= (1 << i)) {
+                sb.append((char) (base + i));
+                n -= 1 << i;
+            }
+        }
+        return sb.toString();
+    }
+
+    /** Width of a line in Minecraft's default font (close enough for centring): bold adds 1 px a character. */
+    private static int textWidth(String legacy) {
+        boolean bold = false;
+        int w = 0;
+        for (int i = 0; i < legacy.length(); i++) {
+            char c = legacy.charAt(i);
+            if ((c == '&' || c == '\u00a7') && i + 1 < legacy.length()) {
+                char k = Character.toLowerCase(legacy.charAt(i + 1));
+                if (k == 'l') bold = true;
+                else if (k == 'r' || "0123456789abcdef".indexOf(k) >= 0) bold = false;
+                if (k == '#') i += 7;
+                else i++;
+                continue;
+            }
+            int cw = switch (c) {
+                case ' ' -> 4;
+                case 'i', '!', '.', ',', ':', ';', '|', '\'' -> 2;
+                case 'l' -> 3;
+                case 't', 'I', '[', ']' -> 4;
+                case 'f', 'k', '<', '>', '(', ')' -> 5;
+                default -> 6;
+            };
+            w += cw + (bold ? 1 : 0);
+        }
+        return w;
     }
 
     /** The step's own menus are open: its tab title (menu-path without =) or one of {@code inventory-in}. */
