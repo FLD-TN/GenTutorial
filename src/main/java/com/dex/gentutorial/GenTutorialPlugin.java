@@ -65,7 +65,6 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
     public void onEnable() {
         markKey = new NamespacedKey(this, "hint");
         menuGlintKey = new NamespacedKey(this, "menu-glint");
-        preparePack();
         boolean fresh = !new File(getDataFolder(), "data.yml").isFile();
         data.load();
         // first start of the plugin: everybody who played before is an old player (not-started), not a newbie
@@ -81,6 +80,8 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
             getLogger().info("data.yml created: " + n + " players who played before are marked not-started");
         }
         load();
+        // after load(): pack.mode (ItemsAdder copy) is read from config.yml
+        preparePack();
         getServer().getScheduler().runTaskTimer(this, data::save, 200L, 200L);
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(new GuideMenu.Listen(this), this);
@@ -715,7 +716,7 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
      * pack; off. auto (default) = itemsadder when ItemsAdder is installed, else send.
      */
     String packMode() {
-        String mode = cfg.str("pack.mode", "auto").toLowerCase(Locale.ROOT).trim();
+        String mode = cfg == null ? "auto" : cfg.str("pack.mode", "auto").toLowerCase(Locale.ROOT).trim();
         if (mode.equals("auto")) {
             return Bukkit.getPluginManager().getPlugin("ItemsAdder") != null ? "itemsadder" : "send";
         }
