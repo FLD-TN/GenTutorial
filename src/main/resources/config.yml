@@ -131,6 +131,6 @@ pack:
 # delay-seconds: chờ title của bước hiện xong rồi mới phủ
 menu-hint:
   # 2 dòng (title / subtitle chỉ có 1 dòng mỗi cái): dòng to nằm giữa lớp xám, dòng nhỏ bên dưới. Giữ ngắn để vừa màn hình nhỏ
-  title: '&e&lÔ CÔNG CỤ SỐ 9'
-  subtitle: '&fChuyển sang rồi nhấn chuột phải'
+  title: '&eChuyển sang Ô công cụ thứ 9'
+  subtitle: '&fSau đó nhấn chuột phải'
   delay-seconds: 5

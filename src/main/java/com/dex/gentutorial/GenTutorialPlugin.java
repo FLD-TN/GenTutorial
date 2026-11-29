@@ -528,8 +528,8 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
         }
         if (hintTick % 4 != 0 && dimmed.contains(p.getUniqueId())) return;
         boolean pack = hasPack(p);
-        String sub = cfg.str("menu-hint.subtitle", "&fChuyển sang rồi nhấn chuột phải");
-        String big = cfg.str("menu-hint.title", "&e&lÔ CÔNG CỤ SỐ 9");
+        String sub = cfg.str("menu-hint.subtitle", "&fSau đó nhấn chuột phải");
+        String big = cfg.str("menu-hint.title", "&eChuyển sang Ô công cụ thứ 9");
         p.showTitle(net.kyori.adventure.title.Title.title(Text.color(pack ? dimTitle(big) : big), Text.color(sub),
                 net.kyori.adventure.title.Title.Times.times(Duration.ZERO, Duration.ofMillis(2500), Duration.ofMillis(300))));
         if (pack) p.sendActionBar(Text.color("&f" + (char) 0xE800));
