@@ -758,16 +758,6 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
         s.onCommand(line);
     }
 
-    /** Wall step: a block thủ placed off the marked spots does not count (owner 29/11/2026), say so. */
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onPlace(org.bukkit.event.block.BlockPlaceEvent event) {
-        Session s = sessions.get(event.getPlayer().getUniqueId());
-        if (s == null || s.step() == null || !s.step().type().equals("WALL")) return;
-        if (GenCorePlugin.instance().items().kind(event.getItemInHand()) != GenItems.Kind.PROTECTION) return;
-        var pos = com.dex.gencore.util.BlockPos.of(event.getBlockPlaced());
-        if (!s.wallSpots().contains(pos)) send(event.getPlayer(), "wall-wrong");
-    }
-
     @EventHandler(priority = EventPriority.MONITOR)
     public void onDrop(PlayerDropItemEvent event) {
         Session s = sessions.get(event.getPlayer().getUniqueId());

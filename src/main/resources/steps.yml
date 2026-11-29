@@ -166,10 +166,10 @@ steps:
     focus: true
   wall:
     type: WALL
-    hint: 'Cầm Block thủ và đặt vào các &eô có viền xanh'
+    hint: 'Đặt &a48 &9Block thủ &ftrong Cube, gợi ý: theo các &eô có viền xanh'
     amount: 48
     line: 'Xây tường căn cứ'
-    bossbar: 'Xây tường: %progress% &9Block thủ &fvào &eô phát sáng&f!'
+    bossbar: 'Xây tường: đặt %progress% &9Block thủ &ftrong Cube &7(gợi ý: các ô có viền xanh)'
     subtitle: 'Xây tường cao 2 quanh căn cứ'
     chat:
       - '&9&lTƯỜNG &7| &fXây vòng tường cao 2 block, ngay ngoài vòng Generators.'
@@ -187,11 +187,10 @@ steps:
       - '&b&lĐIỂM HỒI SINH &7| &fChết xong bạn hồi sinh tại Điểm hồi sinh, không phải ở spawn.'
   home-set:
     type: COMMAND
-    hint: 'Đứng vào &eô có viền xanh &ftrong căn cứ rồi gõ &a/clan sethome'
+    hint: 'Đứng trong căn cứ (chỗ nào cũng được) rồi gõ &a/clan sethome'
     commands: ['clan sethome', 'clans sethome', 'c sethome', 'banghoi sethome']
-    stand-spot: true
     line: 'Đặt &dnhà bang hội'
-    bossbar: 'Đứng vào &eô có viền xanh &fvà gõ &a/clan sethome&f!'
+    bossbar: 'Đứng trong căn cứ và gõ &a/clan sethome &fđể đặt nhà bang!'
     subtitle: 'Gõ &a/clan sethome'
     chat:
       - '&d&lNHÀ BANG &7| &fNhà bang giúp cả bang về căn cứ nhanh bằng &a/clan home&f.'

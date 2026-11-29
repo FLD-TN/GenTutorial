@@ -386,10 +386,9 @@ final class Session {
                 yield new int[]{0, 1};
             }
             case "WALL" -> {
-                List<BlockPos> spots = wallSpots();
-                int filled = 0;
-                for (BlockPos b : spots) if (core.protections().at(b) != null) filled++;
-                yield new int[]{filled, Math.min(need, Math.max(1, spots.size()))};
+                // owner 29/11/2026: block thủ anywhere in the cube counts (the outlined spots are only a suggestion)
+                CubePos cube = cube();
+                yield new int[]{cube == null ? 0 : core.protections().countIn(cube, b -> true), need};
             }
             case "BEACON" -> new int[]{core.beacons().personal(id) != null ? 1 : 0, 1};
             case "GEAR" -> new int[]{gear(), need};
