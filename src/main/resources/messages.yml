@@ -27,6 +27,7 @@ not-running: '&#FF6B6B✘ Bạn không ở trong hướng dẫn.'
 already-done: '&#BFC7D5Bạn đã hoàn thành hướng dẫn rồi.'
 finished: '&#7CFC9A✔ Bạn đã hoàn thành hướng dẫn! Nhận &a$%money% &#7CFC9Avà quà khởi đầu.'
 finished-skipped: '&#FFD166(!) Bạn đã xong hướng dẫn. Vì có bước bỏ qua nên không có phần thưởng cuối.'
+wall-wrong: '&#FFD166(!) Block này không tính: hãy đặt Block thủ vào các &eô có viền xanh'
 stand-not-here: '&#FF6B6B✘ Hãy đứng vào ô có viền xanh trong căn cứ rồi gõ lại &f/clan sethome'
 # Lời kết sau khi học xong (có dòng trống trước / sau như các dòng hướng dẫn)
 finished-chat:
