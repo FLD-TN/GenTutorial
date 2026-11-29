@@ -64,6 +64,7 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
     @Override
     public void onEnable() {
         markKey = new NamespacedKey(this, "hint");
+        menuGlintKey = new NamespacedKey(this, "menu-glint");
         preparePack();
         boolean fresh = !new File(getDataFolder(), "data.yml").isFile();
         data.load();
@@ -366,6 +367,11 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
      */
     private void highlight() {
         for (Session s : sessions.values()) {
+            try {
+                menuItemGlint(s);
+            } catch (RuntimeException ignored) {
+                // never breaks the highlight
+            }
             Steps.Step st = s.step();
             var view = s.player.getOpenInventory();
             Inventory top = view.getTopInventory();
@@ -432,6 +438,17 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
                     }
                 }
             }
+            // the main menu (owner 29/11/2026: guide through the menu): the tab of the step, else the "Đổi menu" button
+            if (!skip && first < 0 && bottom < 0 && st != null && !s.hidden && holderName.equals("MenuFrame")
+                    && !st.list("menu-path").isEmpty()) {
+                List<String> path = new ArrayList<>(st.list("menu-path"));
+                java.util.Collections.reverse(path);
+                for (String n : path) {
+                    first = light(top, List.of(n), List.of());
+                    if (first >= 0) break;
+                }
+                if (first < 0) first = light(top, List.of("=" + cfg.str("highlight.menu-switch", "Đổi menu")), List.of());
+            }
             // what to press is on another page: the page arrow
             if (!skip && first < 0 && bottom < 0 && (!names.isEmpty() || !mats.isEmpty()) && holder instanceof com.dex.gencore.gui.Gui) {
                 first = light(top, List.of(cfg.str("highlight.next-page", "Trang sau")), List.of());
@@ -455,6 +472,34 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
                 next = FOCUS_START + glyph + FOCUS_END + plain;
             }
             if (!next.equals(cur)) view.setTitle(next);
+        }
+    }
+
+    private NamespacedKey menuGlintKey;
+
+    /** The menu item (hotbar slot 9) glints while the step is done through the menu and no menu is open. */
+    private void menuItemGlint(Session s) {
+        Steps.Step st = s.step();
+        var top = s.player.getOpenInventory().getTopInventory();
+        boolean want = st != null && !s.hidden && !st.list("menu-path").isEmpty()
+                && (top.getType() == InventoryType.CRAFTING || top.getType() == InventoryType.PLAYER);
+        var items = GenCorePlugin.instance().items();
+        ItemStack[] inv = s.player.getInventory().getContents();
+        for (int i = 0; i < inv.length; i++) {
+            ItemStack it = inv[i];
+            if (it == null || items.kind(it) != GenItems.Kind.MENU) continue;
+            ItemMeta m = it.getItemMeta();
+            boolean has = m.getPersistentDataContainer().has(menuGlintKey, PersistentDataType.BYTE);
+            if (want == has) continue;
+            if (want) {
+                m.setEnchantmentGlintOverride(true);
+                m.getPersistentDataContainer().set(menuGlintKey, PersistentDataType.BYTE, (byte) 1);
+            } else {
+                m.setEnchantmentGlintOverride(null);
+                m.getPersistentDataContainer().remove(menuGlintKey);
+            }
+            it.setItemMeta(m);
+            s.player.getInventory().setItem(i, it);
         }
     }
 

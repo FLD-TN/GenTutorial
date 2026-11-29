@@ -74,6 +74,8 @@ highlight:
   confirm-material: LIME_CONCRETE
   # Món cần bấm ở trang khác: nút trang
   next-page: 'Trang sau'
+  # Nút đổi nhóm của Menu (ô số 9): chỉ vào đây khi tab của bước chưa hiện
+  menu-switch: 'Đổi menu'
   previous-page: 'Trang trước'
   skip-titles: ['Túi', 'Kho', 'Rương', 'Vault']
 

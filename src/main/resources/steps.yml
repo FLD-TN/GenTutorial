@@ -7,6 +7,7 @@
 #   highlight: ô menu có tên chứa chữ này sẽ sáng lên; highlight-materials: ô có loại item này sáng lên
 #   focus: true = menu tối đi, khung vàng ở ô cần bấm (pack hướng dẫn)
 #   highlight-inventory: loại item trong túi người chơi cần bấm (menu Phù phép), khung vàng qua pack
+#   menu-path: nút tab trong Menu (ô số 9) dẫn tới chỗ cần bấm; chưa thấy thì chỉ nút Đổi menu
 #   stand-spot: true (COMMAND) = phải đứng vào ô có viền xanh trong căn cứ khi gõ lệnh
 #   menus: tên menu (tiêu đề chứa chữ này) tính là đã mở (type OPEN_MENU); commands: lệnh tính là đã làm (type COMMAND)
 #   done-title / done-subtitle: title riêng khi xong bước (không có = không hiện)
@@ -81,14 +82,15 @@ steps:
     done-subtitle: '&fTiếp theo: mua Generators'
   buy-gens:
     type: ITEMS
-    hint: 'Gõ &a/gens &fvà mua &a8 &fFlint Generator'
+    menu-path: ['=Generators']
+    hint: 'Bấm &eMenu &7(ô số 9) &ftrên thanh công cụ > &6Cửa Hàng &f> &#FFB86BGenerators&f, mua &a8 &fFlint Generator &7(hoặc gõ /gens)'
     kind: GENERATOR
     # chỉ tính máy này (mã trong generators.yml): cobble = Flint Generator
     item-id: cobble
     amount: 8
     line: 'Mua 8 &aGenerators'
-    bossbar: 'Mua %progress% &aGenerators&f! &7(/gens)'
-    subtitle: 'Gõ &a/gens &fvà mua &a8 &fmáy một lần'
+    bossbar: 'Mở &eMenu &7(ô số 9) &f> &6Cửa Hàng &f> &#FFB86BGenerators&f, mua %progress% máy &7(/gens)'
+    subtitle: '&eMenu &7(ô số 9) &f> &6Cửa Hàng &f> &#FFB86BGenerators'
     highlight: ['Flint Generator']
     focus: true
     chat:
@@ -139,24 +141,27 @@ steps:
   # ---------------------------------------------------------------- Bảo vệ căn cứ
   protect-shop:
     type: OPEN_MENU
-    hint: 'Gõ &a/protections &fđể mở shop Block thủ'
+    focus: true
+    menu-path: ['=Block thủ']
+    hint: 'Bấm &eMenu &7(ô số 9) &ftrên thanh công cụ > &6Cửa Hàng &f> &#B57BFFBlock thủ &7(hoặc gõ /blocks)'
     menus: ['Block thủ']
     line: 'Mở shop &9Block thủ'
-    bossbar: 'Gõ &a/protections &fđể mở shop &9Block thủ&f!'
-    subtitle: 'Gõ &a/protections'
+    bossbar: 'Mở &eMenu &7(ô số 9) &f> &6Cửa Hàng &f> &#B57BFFBlock thủ &7(/blocks)'
+    subtitle: '&eMenu &7(ô số 9) &f> &6Cửa Hàng &f> &#B57BFFBlock thủ'
     highlight: ['Block thủ']
     chat:
       - '&9&lBLOCK THỦ &7| &fBlock thủ chịu được nhiều nhát đập. Bọc căn cứ để kẻ địch khó raid.'
   buy-blocks:
     type: ITEMS
-    hint: 'Gõ &a/protections &fvà mua &a48 &fStone'
+    menu-path: ['=Block thủ']
+    hint: 'Bấm &eMenu &7(ô số 9) &f> &6Cửa Hàng &f> &#B57BFFBlock thủ &fvà mua &a48 &fStone &7(hoặc gõ /blocks)'
     kind: PROTECTION
     # chỉ tính block thủ này (mã trong protection-blocks.yml)
     item-id: stone
     amount: 48
     line: 'Mua &9Block thủ'
-    bossbar: 'Mua %progress% &9Block thủ&f! &7(/protections)'
-    subtitle: 'Mua &a48 &9Block thủ'
+    bossbar: '&eMenu &7(ô số 9) &f> &6Cửa Hàng &f> &#B57BFFBlock thủ&f, mua %progress% &9Block thủ &7(/blocks)'
+    subtitle: 'Mua &a48 &fStone ở &6Cửa Hàng &f> &#B57BFFBlock thủ'
     highlight-materials: [STONE]
     focus: true
   wall:
@@ -170,10 +175,11 @@ steps:
       - '&9&lTƯỜNG &7| &fXây vòng tường cao 2 block, ngay ngoài vòng Generators.'
   beacon:
     type: BEACON
-    hint: 'Gõ &a/utility&f, mua &bĐiểm hồi sinh&f, đặt vào &eô có viền xanh'
+    menu-path: ['=Turret & tiện ích']
+    hint: 'Bấm &eMenu &7(ô số 9) &f> &6Cửa Hàng &f> &#55FFFFTurret & tiện ích&f, mua &bĐiểm hồi sinh&f, đặt vào &eô có viền xanh &7(hoặc gõ /utility)'
     line: 'Đặt &bĐiểm hồi sinh'
-    bossbar: 'Mua và đặt &bĐiểm hồi sinh [Cá nhân] &fvào &eô phát sáng&f! &7(/utility)'
-    subtitle: 'Mua ở &a/utility&f, đặt vào &eô phát sáng'
+    bossbar: '&eMenu &7(ô số 9) &f> &6Cửa Hàng &f> &#55FFFFTurret & tiện ích&f, mua &bĐiểm hồi sinh &fvà đặt vào &eô có viền xanh'
+    subtitle: 'Mua &bĐiểm hồi sinh &fở &6Cửa Hàng &f> &#55FFFFTurret & tiện ích'
     highlight: ['Điểm hồi sinh']
     highlight-unless-kind: BEACON_PERSONAL
     focus: true
@@ -194,18 +200,21 @@ steps:
   # ---------------------------------------------------------------- Trang bị
   gear-shop:
     type: OPEN_MENU
-    hint: 'Gõ &a/tools &fđể mở shop Chiến đấu'
+    focus: true
+    menu-path: ['=Chiến đấu & công cụ']
+    hint: 'Bấm &eMenu &7(ô số 9) &ftrên thanh công cụ > &cChiến Đấu &f> &#FF5555Chiến đấu & công cụ &7(hoặc gõ /tools)'
     menus: ['Chiến đấu']
     line: 'Mở shop &cChiến đấu'
-    bossbar: 'Gõ &a/tools &fđể mở shop &cChiến đấu & công cụ&f!'
-    subtitle: 'Gõ &a/tools'
+    bossbar: 'Mở &eMenu &7(ô số 9) &f> &cChiến Đấu &f> &#FF5555Chiến đấu & công cụ &7(/tools)'
+    subtitle: '&eMenu &7(ô số 9) &f> &cChiến Đấu &f> &#FF5555Chiến đấu & công cụ'
     highlight: ['Chiến đấu']
   gear:
     type: GEAR
-    hint: 'Gõ &a/tools&f, mua kiếm gỗ, cúp gỗ và bộ giáp da &a(miễn phí)'
+    menu-path: ['=Chiến đấu & công cụ']
+    hint: 'Bấm &eMenu &7(ô số 9) &f> &cChiến Đấu &f> &#FF5555Chiến đấu & công cụ&f, mua kiếm gỗ, cúp gỗ, bộ giáp da &a(miễn phí) &7(hoặc gõ /tools)'
     amount: 6
     line: 'Mua kiếm, cúp, giáp da'
-    bossbar: 'Mua &akiếm gỗ&f, &acúp gỗ &fvà &abộ giáp da &f(miễn phí) %progress%'
+    bossbar: '&eMenu &7(ô số 9) &f> &cChiến Đấu &f> &#FF5555Chiến đấu & công cụ&f: kiếm gỗ, cúp gỗ, giáp da &a(miễn phí) %progress%'
     subtitle: 'Kiếm gỗ, cúp gỗ, bộ giáp da: &amiễn phí'
     highlight-materials: [WOODEN_SWORD, WOODEN_PICKAXE, LEATHER_HELMET, LEATHER_CHESTPLATE, LEATHER_LEGGINGS, LEATHER_BOOTS]
     focus: true
@@ -215,45 +224,49 @@ steps:
   # ---------------------------------------------------------------- Phù phép
   enchant-open:
     type: OPEN_MENU
-    hint: 'Gõ &a/enchants &fđể mở menu Phù phép'
+    menu-path: ['=Phù phép']
+    hint: 'Bấm &eMenu &7(ô số 9) &ftrên thanh công cụ > &cChiến Đấu &f> &#B57BFFPhù phép &7(hoặc gõ /enchants)'
     menus: ['Phù phép', 'Chọn vật phẩm', 'Chọn phù phép']
     highlight-inventory: [WOODEN_SWORD]
     focus: true
     line: 'Mở menu &5Phù phép'
-    bossbar: 'Gõ &a/enchants &fđể mở menu &5Phù phép&f!'
-    subtitle: 'Gõ &a/enchants'
+    bossbar: 'Mở &eMenu &7(ô số 9) &f> &cChiến Đấu &f> &#B57BFFPhù phép &7(/enchants)'
+    subtitle: '&eMenu &7(ô số 9) &f> &cChiến Đấu &f> &#B57BFFPhù phép'
     chat:
       - '&5&lPHÙ PHÉP &7| &fPhù phép làm đồ mạnh hơn. Lần này cấp đầu của mỗi món &amiễn phí&f.'
   ench-sword:
     type: ENCHANT
-    hint: 'Gõ &a/enchants&f, bấm kiếm trong túi, chọn &#FF5555Sharpness &frồi cấp &#FF5555I &a(miễn phí)'
+    menu-path: ['=Phù phép']
+    hint: 'Bấm &eMenu &7(ô số 9) &f> &cChiến Đấu &f> &#B57BFFPhù phép&f, bấm kiếm trong túi, chọn &#FF5555Sharpness &frồi cấp &#FF5555I &a(miễn phí) &7(hoặc gõ /enchants)'
     group: SWORD
     enchant: sharpness
     line: 'Phù phép &#FF5555Sharpness &fcho kiếm'
-    bossbar: 'Bấm &akiếm gỗ &ftrong túi, chọn &#FF5555Sharpness &fcấp &#FF5555I &7(miễn phí)'
+    bossbar: '&eMenu &7(ô số 9) &f> &cChiến Đấu &f> &#B57BFFPhù phép&f: bấm kiếm, chọn &#FF5555Sharpness &fcấp &#FF5555I &7(miễn phí)'
     subtitle: 'Kiếm: &#FF5555Sharpness I'
     highlight: ['Sharpness I -', '=Sharpness I']
     highlight-inventory: [WOODEN_SWORD, STONE_SWORD, IRON_SWORD, GOLDEN_SWORD, COPPER_SWORD, DIAMOND_SWORD, NETHERITE_SWORD]
     focus: true
   ench-armor:
     type: ENCHANT
-    hint: 'Gõ &a/enchants&f, bấm từng món giáp trong túi, chọn &#4F86E8Protection &frồi cấp &#4F86E8I &a(miễn phí)'
+    menu-path: ['=Phù phép']
+    hint: 'Bấm &eMenu &7(ô số 9) &f> &cChiến Đấu &f> &#B57BFFPhù phép&f, bấm từng món giáp trong túi, chọn &#4F86E8Protection &frồi cấp &#4F86E8I &a(miễn phí) &7(hoặc gõ /enchants)'
     group: ARMOR
     enchant: protection
     amount: 4
     line: 'Phù phép &#4F86E8Protection &fcho giáp'
-    bossbar: 'Từng món giáp: &#4F86E8Protection &fcấp &#4F86E8I %progress% &7(miễn phí)'
+    bossbar: '&eMenu &7(ô số 9) &f> &cChiến Đấu &f> &#B57BFFPhù phép&f: từng món giáp &#4F86E8Protection &fcấp &#4F86E8I %progress% &7(miễn phí)'
     subtitle: 'Giáp: &#4F86E8Protection I &fcho cả 4 món'
     highlight: ['Protection I -', '=Protection I']
     highlight-inventory: [LEATHER_HELMET, LEATHER_CHESTPLATE, LEATHER_LEGGINGS, LEATHER_BOOTS]
     focus: true
   ench-pickaxe:
     type: ENCHANT
-    hint: 'Gõ &a/enchants&f, bấm cúp trong túi, chọn &#7CFC9AEfficiency &frồi cấp &#7CFC9AI &a(miễn phí)'
+    menu-path: ['=Phù phép']
+    hint: 'Bấm &eMenu &7(ô số 9) &f> &cChiến Đấu &f> &#B57BFFPhù phép&f, bấm cúp trong túi, chọn &#7CFC9AEfficiency &frồi cấp &#7CFC9AI &a(miễn phí) &7(hoặc gõ /enchants)'
     group: PICKAXE
     enchant: efficiency
     line: 'Phù phép &#7CFC9AEfficiency &fcho cúp'
-    bossbar: 'Bấm &acúp &ftrong túi, chọn &#7CFC9AEfficiency &fcấp &#7CFC9AI &7(miễn phí)'
+    bossbar: '&eMenu &7(ô số 9) &f> &cChiến Đấu &f> &#B57BFFPhù phép&f: bấm cúp, chọn &#7CFC9AEfficiency &fcấp &#7CFC9AI &7(miễn phí)'
     subtitle: 'Cúp: &#7CFC9AEfficiency I'
     highlight: ['Efficiency I -', '=Efficiency I']
     highlight-inventory: [WOODEN_PICKAXE, STONE_PICKAXE, IRON_PICKAXE, GOLDEN_PICKAXE, COPPER_PICKAXE, DIAMOND_PICKAXE, NETHERITE_PICKAXE]
@@ -262,19 +275,22 @@ steps:
   # ---------------------------------------------------------------- Phần thưởng
   playtime-open:
     type: OPEN_MENU
-    hint: 'Gõ &a/playtime &fđể mở Quà online'
+    focus: true
+    menu-path: ['=Quà online']
+    hint: 'Bấm &eMenu &7(ô số 9) &ftrên thanh công cụ > &bTiến Trình &f> &#59AEEEQuà online &7(hoặc gõ /playtime)'
     menus: ['Quà online']
     line: 'Mở &aQuà online'
-    bossbar: 'Gõ &a/playtime &fđể mở &aQuà online&f!'
-    subtitle: 'Gõ &a/playtime'
+    bossbar: 'Mở &eMenu &7(ô số 9) &f> &bTiến Trình &f> &#59AEEEQuà online &7(/playtime)'
+    subtitle: '&eMenu &7(ô số 9) &f> &bTiến Trình &f> &#59AEEEQuà online'
     chat:
       - '&a&lQUÀ ONLINE &7| &fChơi càng lâu càng có quà. Mở &a/playtime &fđể nhận.'
   playtime-claim:
     type: EVENT
-    hint: 'Gõ &a/playtime &fvà bấm mốc &a5 phút online'
+    menu-path: ['=Quà online']
+    hint: 'Bấm &eMenu &7(ô số 9) &f> &bTiến Trình &f> &#59AEEEQuà online &fvà bấm mốc &a5 phút online &7(hoặc gõ /playtime)'
     event: 'playtime-claim'
     line: 'Nhận quà &a5 phút'
-    bossbar: 'Bấm mốc &a5 phút online &fđể nhận quà!'
+    bossbar: '&eMenu &7(ô số 9) &f> &bTiến Trình &f> &#59AEEEQuà online&f, bấm mốc &a5 phút online'
     subtitle: 'Bấm mốc &a5 phút online'
     highlight: ['5 phút online']
     focus: true
@@ -312,11 +328,13 @@ steps:
     subtitle: 'Gõ &a/clan home'
   events:
     type: COMMAND
-    hint: 'Gõ &a/events &fđể xem các sự kiện'
+    focus: true
+    menu-path: ['=Sự kiện']
+    hint: 'Bấm &eMenu &7(ô số 9) &ftrên thanh công cụ > &cChiến Đấu &f> &#FF5555Sự kiện &7(hoặc gõ /events)'
     commands: ['events', 'event']
     menus: ['Sự kiện']
     line: 'Xem &6Sự kiện'
-    bossbar: 'Gõ &a/events &fđể xem các sự kiện của server!'
-    subtitle: 'Gõ &a/events'
+    bossbar: 'Mở &eMenu &7(ô số 9) &f> &cChiến Đấu &f> &#FF5555Sự kiện &fđể xem các sự kiện &7(/events)'
+    subtitle: '&eMenu &7(ô số 9) &f> &cChiến Đấu &f> &#FF5555Sự kiện'
     chat:
       - '&6&lSỰ KIỆN &7| &fKOTH, Cứ Điểm, Phòng Kho Báu... có lịch hằng ngày. Xem ở &a/events&f.'
