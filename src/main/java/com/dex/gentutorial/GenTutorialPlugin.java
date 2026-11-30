@@ -261,6 +261,14 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
             finishChat(p);
             return;
         }
+        // owner 01/12/2026: one finish reward per IP (cracked server: alts doing the tutorial for the main)
+        UUID ip = ipId(p);
+        if (ip != null && GenMenuApi.profile(ip, "tutorial-reward") != null) {
+            send(p, "finished-ip-used");
+            finishChat(p);
+            return;
+        }
+        if (ip != null) GenMenuApi.profile(ip, "tutorial-reward", p.getName());
         double money = cfg.num("finish.money", 5000);
         if (money > 0) GenMenuApi.money().give(p, money);
         for (String c : cfg.list("finish.commands")) {
@@ -801,11 +809,28 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
             if (clan == null || GenMenuApi.playerData(p.getUniqueId(), "tutorial-core-gift") != null) continue;
             if (GenMenuApi.clanMembers(clan).size() > 1 || core.cubes().count(clan) > 0) continue;
             GenMenuApi.playerData(p.getUniqueId(), "tutorial-core-gift", "1");
+            // owner 01/12/2026: one gift core per IP per season (alts making clans to hand the core to the main)
+            UUID ip = ipId(p);
+            if (ip != null && GenMenuApi.playerData(ip, "tutorial-core-gift") != null) {
+                send(p, "core-gift-ip-used");
+                continue;
+            }
+            if (ip != null) GenMenuApi.playerData(ip, "tutorial-core-gift", p.getName());
             for (ItemStack left : p.getInventory().addItem(core.items().core()).values()) {
                 p.getWorld().dropItemNaturally(p.getLocation(), left);
             }
             send(p, "core-gift");
         }
+    }
+
+    /**
+     * The player's IP as an id of its own (one per address) for "once per IP" rewards kept with GenCore's player data;
+     * null for loopback / unknown (a proxy without IP forwarding never blocks everybody).
+     */
+    static UUID ipId(Player p) {
+        var a = p.getAddress();
+        if (a == null || a.getAddress() == null || a.getAddress().isLoopbackAddress()) return null;
+        return UUID.nameUUIDFromBytes(("ip:" + a.getAddress().getHostAddress()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
     // ------------------------------------------------------------------ free buys (GenShop / GenEnchant ask)
