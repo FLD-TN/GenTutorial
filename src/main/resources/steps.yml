@@ -119,12 +119,12 @@ steps:
       - '&a&lGENERATOR DROP &7| &fCó block đè lên máy thì đồ văng ra ngoài, đặt &ePhễu &fđể hứng.'
   sell:
     type: SELL
-    hint: 'Cầm &aGenerator drop &frồi chuột phải để bán'
+    hint: 'Cầm &aGenerator drop &frồi chuột phải, hoặc gõ &a/sell'
     line: 'Bán &aGenerator drop'
-    bossbar: 'Cầm &aGenerator drop &fvà &aChuột phải &fđể bán!'
+    bossbar: 'Cầm &aGenerator drop &fvà &aChuột phải &fđể bán! &7(/sell)'
     subtitle: 'Cầm &aGenerator drop &fvà &aChuột phải'
     chat:
-      - '&a&lBÁN ĐỒ &7| &fCầm Generator drop và chuột phải để bán. Gõ &a/sell all &fđể bán cả túi.'
+      - '&a&lBÁN ĐỒ &7| &fCầm Generator drop và chuột phải (hoặc gõ &a/sell&f) để bán. &a/sell all &fbán cả túi.'
   gen-menu:
     type: GEN_MENU
     hint: '&aChuột phải &fvào máy để mở menu của máy'
@@ -316,9 +316,9 @@ steps:
       - '&c&lWARZONE &7| &fGenerators ở Warzone không của ai. Ai tới trước nhặt trước!'
   warzone-sell:
     type: SELL
-    hint: 'Cầm &aGenerator drop &fvừa nhặt rồi chuột phải để bán'
+    hint: 'Cầm &aGenerator drop &fvừa nhặt rồi chuột phải, hoặc gõ &a/sell'
     line: 'Bán &aGenerator drop &fở &cWarzone'
-    bossbar: 'Cầm &aGenerator drop &fvừa nhặt và &aChuột phải &fđể bán!'
+    bossbar: 'Cầm &aGenerator drop &fvừa nhặt và &aChuột phải &fđể bán! &7(/sell)'
     subtitle: 'Bán &aGenerator drop &fvừa nhặt'
     chat:
       - '&c&lWARZONE &7| &fGenerator drop nhặt ở Warzone bán được như Generator drop ở căn cứ.'

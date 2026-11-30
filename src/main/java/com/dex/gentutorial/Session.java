@@ -52,6 +52,8 @@ final class Session {
     final java.util.Set<String> groups = new java.util.HashSet<>();
     private int lastDrops = -1;
     private long droppedAt;
+    /** Drops sold (GenCore stat) when the step began: any way of selling counts (hand, /sell, auto-sell, piles). */
+    private double soldAtBegin;
     private Map<BlockPos, String> genTypes = new HashMap<>();
     private int finderTicks;
     private long nextFindAt;
@@ -89,6 +91,7 @@ final class Session {
         groups.clear();
         lastDrops = count(GenItems.Kind.DROP);
         droppedAt = 0;
+        soldAtBegin = sold();
         genTypes = gens();
         finderTicks = 0;
         nextFindAt = 0;
@@ -132,6 +135,8 @@ final class Session {
         Steps.Step s = step();
         if (s == null) return;
         if (s.type().equals("EVENT") && what.startsWith(s.str("event", "-"))) flag = true;
+        // owner 30/11/2026: things done before their step count when the step comes (upgraded a generator early)
+        if (what.equals("gen-upgrade")) plugin.data().add(id, "did", "gen-upgrade");
         String[] p = what.split(":");
         if (p.length < 2) return;
         String group = group(p[1]);
@@ -145,8 +150,81 @@ final class Session {
     boolean done(Steps.Step s, String group) {
         List<String> did = plugin.data().list(id, "did");
         if (s.type().equals("GEAR")) return did.contains("buy:" + group);
-        if (s.type().equals("ENCHANT")) return did.contains("enchant:" + group + ":" + s.str("enchant", "sharpness").toLowerCase(Locale.ROOT));
+        if (s.type().equals("ENCHANT")) {
+            String key = s.str("enchant", "sharpness").toLowerCase(Locale.ROOT);
+            return did.contains("enchant:" + group + ":" + key) || alreadyEnchanted(group, key);
+        }
         return false;
+    }
+
+    /**
+     * Owner 30/11/2026: the player's items of a group (sword, helmet...) all carry the step's enchant already (the
+     * level 1 reward Wooden Sword has Sharpness I): nothing is left to enchant for free, the group counts as done.
+     * One item of the group without it (the sword bought in the tutorial) = still to do, on that item.
+     */
+    private boolean alreadyEnchanted(String group, String key) {
+        boolean with = false;
+        for (ItemStack it : player.getInventory().getContents()) {
+            if (it == null || it.getType().isAir() || !group(it.getType().name()).equals(group)) continue;
+            if (!enchantable(it)) continue;
+            if (level(it, key) > 0) with = true;
+            else return false;
+        }
+        return with;
+    }
+
+    /** Not a GenCore item (generators, bombs...): those never take enchants, generator pickaxes do. */
+    private static boolean enchantable(ItemStack it) {
+        GenItems.Kind k = GenCorePlugin.instance().items().kind(it);
+        return k == null || k == GenItems.Kind.PICKAXE;
+    }
+
+    /** Level of a vanilla enchant (by key, e.g. sharpness) on an item, 0 when none. */
+    static int level(ItemStack it, String key) {
+        if (it == null) return 0;
+        Enchantment e = Registry.ENCHANTMENT.get(NamespacedKey.minecraft(key.toLowerCase(Locale.ROOT)));
+        return e == null ? 0 : it.getEnchantmentLevel(e);
+    }
+
+    /**
+     * ENCHANT: the bag slot (0-35) to pick in the enchant menu: an item of the step that still needs the enchant
+     * and does not have it yet (level I is the free one), -1 when none. Never an item already enchanted with it.
+     */
+    int enchantTarget(Steps.Step s) {
+        String key = s.str("enchant", "sharpness");
+        List<String> mats = s.list("highlight-inventory");
+        ItemStack[] bag = player.getInventory().getStorageContents();
+        for (int i = 0; i < bag.length && i < 36; i++) {
+            ItemStack it = bag[i];
+            if (it == null || !mats.contains(it.getType().name()) || !enchantable(it)) continue;
+            if (done(s, group(it.getType().name()))) continue;
+            if (level(it, key) == 0) return i;
+        }
+        return -1;
+    }
+
+    /** ENCHANT: a group still to do has no item at all in the bag or worn. */
+    private boolean missingItem(Steps.Step s) {
+        for (String g : groupOf(s)) {
+            if (done(s, g)) continue;
+            boolean has = false;
+            for (ItemStack it : player.getInventory().getContents()) {
+                if (it != null && group(it.getType().name()).equals(g) && enchantable(it)) has = true;
+            }
+            if (!has) return true;
+        }
+        return false;
+    }
+
+    /** ENCHANT: a worn armour piece that still needs the enchant (the enchant menu only takes items from the bag). */
+    ItemStack wornTarget(Steps.Step s) {
+        String key = s.str("enchant", "sharpness");
+        List<String> mats = s.list("highlight-inventory");
+        for (ItemStack it : player.getInventory().getArmorContents()) {
+            if (it == null || !mats.contains(it.getType().name()) || done(s, group(it.getType().name()))) continue;
+            if (level(it, key) == 0) return it;
+        }
+        return null;
     }
 
     static final List<String> GEAR = List.of("SWORD", "PICKAXE", "HELMET", "CHESTPLATE", "LEGGINGS", "BOOTS");
@@ -271,6 +349,18 @@ final class Session {
         String text = fill(s, s.str("bossbar", s.str("line", s.id())))
                 .replace("%progress%", progressText(p))
                 .replace("%direction%", s.type().equals("WARZONE_DROPS") ? direction() : "");
+        // left / kicked from the clan after the clan step: say what to do instead of the step's text
+        // enchant step with nothing of the kind left in the bag (sold, lost on death): buy one again
+        if (s.type().equals("ENCHANT") && missingItem(s)) {
+            text = plugin.msg().str("enchant-no-item", "Trong túi không còn món cần phù phép: mua lại ở &eMenu &7(ô số 9) &f> &cChiến Đấu &f> &#FF5555Chiến đấu & công cụ");
+        }
+        // the core step without a Lõi Cube (joined a clan of several, no gift): where to buy one
+        if (s.type().equals("CORE") && count(GenItems.Kind.CORE) == 0) {
+            text = plugin.msg().str("core-buy", "Bạn chưa có &bLõi Cube&f: mua ở &eMenu &7(ô số 9) &f> &6Cửa Hàng");
+        }
+        if (CLAN_STEPS.contains(s.type()) && GenMenuApi.clanOf(id) == null) {
+            text = plugin.msg().str("need-clan", "&cBạn không còn trong Bang hội&f: lập hoặc vào bang &7(/clan) &fđể tiếp tục");
+        }
         bar.name(Text.color(Text.fill(plugin.msg().str("bossbar", "&a&lHƯỚNG DẪN &7| &f%text%"), "text", text)));
         bar.progress(Math.max(0f, Math.min(1f, index / (float) Math.max(1, plugin.steps().all.size()))));
         if (!barShown) {
@@ -371,16 +461,17 @@ final class Session {
                 yield new int[]{cube == null ? 0 : core.gens().countIn(cube), need};
             }
             case "PICKUP" -> {
+                // auto-sell sells a pile instead of picking it up: a sale counts as picked up too
                 int n = count(GenItems.Kind.DROP);
-                boolean got = n > lastDrops;
+                boolean got = n > lastDrops || sold() > soldAtBegin;
                 if (n < lastDrops) lastDrops = n;
                 yield new int[]{got ? 1 : 0, 1};
             }
             case "SELL" -> {
-                int n = count(GenItems.Kind.DROP);
-                boolean sold = n < lastDrops && System.currentTimeMillis() - droppedAt > 1500;
-                lastDrops = n;
-                yield new int[]{sold ? 1 : 0, 1};
+                // owner 30/11/2026: any sale since the step began (right click, /sell, /sell all, auto-sell); with
+                // auto-sell on there is nothing to sell by hand, the step is done
+                boolean auto = core.selling() != null && core.selling().auto(player);
+                yield new int[]{auto || sold() > soldAtBegin ? 1 : 0, 1};
             }
             case "GEN_UPGRADE" -> {
                 BlockPos up = upgraded();
@@ -389,7 +480,8 @@ final class Session {
                             plugin.cfg().integer("visuals.overview-seconds", 30));
                     yield new int[]{1, 1};
                 }
-                yield new int[]{0, 1};
+                // upgraded earlier in the tutorial (before this step): no second paid upgrade needed
+                yield new int[]{plugin.data().list(id, "did").contains("gen-upgrade") ? 1 : 0, 1};
             }
             case "WALL" -> {
                 // owner 29/11/2026: block thủ anywhere in the cube counts (the outlined spots are only a suggestion)
@@ -424,6 +516,19 @@ final class Session {
             return false;
         }
     }
+
+    /** Drops this player sold so far (GenCore stat, every way of selling). */
+    private double sold() {
+        try {
+            return GenMenuApi.stat(id, "drops-sold");
+        } catch (RuntimeException ex) {
+            return 0;
+        }
+    }
+
+    /** Steps that only make sense in a clan with a cube: a player who left his clan is told so, not left guessing. */
+    private static final List<String> CLAN_STEPS = List.of("TELEPORT", "CORE", "ITEMS", "PLACE_GENS", "PICKUP",
+            "GEN_MENU", "GEN_UPGRADE", "WALL", "BEACON", "HOME");
 
     boolean inWarzone() {
         return plugin.cfg().list("warzone-worlds").contains(player.getWorld().getName());

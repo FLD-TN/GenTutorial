@@ -415,10 +415,13 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
                     inv.clear();
                     if (guided && s.remaining() > 0) mats.add(cfg.str("highlight.confirm-material", "LIME_CONCRETE"));
                 } else if (st.type().equals("ENCHANT")) {
-                    // the item shown in the enchant menu is already done: point at the next one in the bag
+                    // the item shown in the enchant menu is done, or already has the enchant (owner 30/11/2026: the
+                    // level reward sword with Sharpness I, its next level costs money): point at the right one in
+                    // the bag instead of its level buttons
+                    String key = st.str("enchant", "sharpness");
                     for (ItemStack it : top.getContents()) {
                         if (it != null && st.list("highlight-inventory").contains(it.getType().name())
-                                && s.done(st, Session.group(it.getType().name()))) {
+                                && (s.done(st, Session.group(it.getType().name())) || Session.level(it, key) > 0)) {
                             names.clear();
                             break;
                         }
@@ -441,11 +444,21 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
             // the item to pick in the player's bag (enchant menu), shown through the pack overlay only
             int bottom = -1;
             if (!skip && first < 0 && !inv.isEmpty() && inMenuOfStep) {
-                ItemStack[] bag = s.player.getInventory().getStorageContents();
-                for (int i = 0; i < bag.length && i < 36; i++) {
-                    if (bag[i] != null && inv.contains(bag[i].getType().name())) {
-                        bottom = i;
-                        break;
+                if (st.type().equals("ENCHANT")) {
+                    // only an item that still needs the enchant and has none of it (its level I is free)
+                    bottom = s.enchantTarget(st);
+                    ItemStack worn = bottom < 0 ? s.wornTarget(st) : null;
+                    if (worn != null && hintTick % 4 == 0) {
+                        s.player.sendActionBar(Text.color(Text.fill(msg.str("enchant-take-off",
+                                "&eCởi &f%item% &era túi đồ rồi bấm vào nó để phù phép"), "item", pretty(worn.getType().name()))));
+                    }
+                } else {
+                    ItemStack[] bag = s.player.getInventory().getStorageContents();
+                    for (int i = 0; i < bag.length && i < 36; i++) {
+                        if (bag[i] != null && inv.contains(bag[i].getType().name())) {
+                            bottom = i;
+                            break;
+                        }
                     }
                 }
             }

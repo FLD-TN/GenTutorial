@@ -37,6 +37,14 @@ free-used: '&#7CFC9A✔ Miễn phí (hướng dẫn): &f%item%'
 core-gift: '&#7CFC9A✔ Lập bang thành công! Bạn được tặng &b1 Lõi Cube&#7CFC9A.'
 cube-found: '&#7CFC9A✔ Đã đưa bạn tới một Cube trống. Đặt Lõi Cube để chiếm Cube này!'
 cube-none: '&#FF6B6B✘ Chưa tìm được Cube trống, thử lại sau 10 giây. Bạn cũng có thể tự đi tìm một Cube trống.'
+# Bossbar thay chữ của bước khi người chơi đã rời bang giữa chừng
+need-clan: '&cBạn không còn trong Bang hội&f: lập hoặc vào bang &7(/clan) &fđể tiếp tục'
+# Bước đặt lõi mà trong túi không có Lõi Cube (vào bang người khác nên không được tặng)
+core-buy: 'Bạn chưa có &bLõi Cube&f: mua ở &eMenu &7(ô số 9) &f> &6Cửa Hàng'
+# Bước phù phép mà trong túi không còn món đó (bán, chết mất đồ)
+enchant-no-item: 'Trong túi không còn món cần phù phép: mua lại ở &eMenu &7(ô số 9) &f> &cChiến Đấu &f> &#FF5555Chiến đấu & công cụ'
+# Menu Phù phép: giáp cần phù phép đang mặc trên người (menu chỉ lấy đồ trong túi). %item%
+enchant-take-off: '&eCởi &f%item% &era túi đồ rồi bấm vào nó để phù phép'
 overview-done: '&#BFC7D5Xem bảng tổng quan Generators trên máy của bạn.'
 admin-help:
   - '&#FFD166/gentutorial reload'
