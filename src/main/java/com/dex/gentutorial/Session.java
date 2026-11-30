@@ -403,8 +403,26 @@ final class Session {
             case "WARZONE_DROPS" -> new int[]{counter, need};
             case "SPAWN" -> new int[]{GenMenuApi.inSpawn(player.getLocation()) ? 1 : 0, 1};
             case "HOME" -> new int[]{clan != null && clan.equals(GenMenuApi.cubeOwner(player.getLocation())) ? 1 : 0, 1};
-            default -> new int[]{flag ? 1 : 0, 1}; // OPEN_MENU, GEN_MENU, COMMAND, EVENT
+            case "EVENT" -> new int[]{flag || doneBefore(s) ? 1 : 0, 1};
+            default -> new int[]{flag ? 1 : 0, 1}; // OPEN_MENU, GEN_MENU, COMMAND
         };
+    }
+
+    /**
+     * EVENT steps: done already before the step (owner 30/11/2026: the 1 minute online reward claimed while walking
+     * around, the tutorial must not wait for it forever). {@code done-if-placeholder}: a PlaceholderAPI number above 0
+     * counts as done; playtime-claim defaults to %genplaytime_claimed%.
+     */
+    private boolean doneBefore(Steps.Step s) {
+        String def = s.str("event", "").startsWith("playtime-claim") ? "%genplaytime_claimed%" : "";
+        String ph = s.str("done-if-placeholder", def);
+        if (ph.isBlank() || !Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) return false;
+        try {
+            String v = me.clip.placeholderapi.PlaceholderAPI.setPlaceholders(player, ph).trim();
+            return Double.parseDouble(v.replace(",", ".")) > 0;
+        } catch (RuntimeException | LinkageError ex) {
+            return false;
+        }
     }
 
     boolean inWarzone() {

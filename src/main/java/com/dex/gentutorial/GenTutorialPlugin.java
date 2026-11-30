@@ -429,10 +429,17 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
             String title = org.bukkit.ChatColor.stripColor(view.getTitle()).toLowerCase(Locale.ROOT);
             boolean skip = false;
             for (String t : cfg.list("highlight.skip-titles")) if (!t.isBlank() && title.contains(t.toLowerCase(Locale.ROOT))) skip = true;
-            int first = skip ? -1 : light(top, names, mats);
+            boolean inMenuOfStep = st != null && inMenu(st, title, holder);
+            // owner 30/11/2026: the main menu on another tab (Thư viện shows Generators / Flint Generator / Stone
+            // too): the step's items are only pointed at on the step's own tab, elsewhere only the way there
+            if (st != null && holder instanceof com.dex.gencore.menu.MenuFrame && !st.list("menu-path").isEmpty() && !inMenuOfStep) {
+                names.clear();
+                mats.clear();
+                inv.clear();
+            }
+            int first = skip ? -1 : light(top, names, mats, false);
             // the item to pick in the player's bag (enchant menu), shown through the pack overlay only
             int bottom = -1;
-            boolean inMenuOfStep = st != null && inMenu(st, title, holder);
             if (!skip && first < 0 && !inv.isEmpty() && inMenuOfStep) {
                 ItemStack[] bag = s.player.getInventory().getStorageContents();
                 for (int i = 0; i < bag.length && i < 36; i++) {
@@ -447,16 +454,18 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
                     && !st.list("menu-path").isEmpty() && !inMenuOfStep && !boughtAlready(s, st)) {
                 List<String> path = new ArrayList<>(st.list("menu-path"));
                 java.util.Collections.reverse(path);
+                // only the tab buttons / group switch: a content item with the same name (Thư viện > Generators)
+                // is not the way
                 for (String n : path) {
-                    first = light(top, List.of(n), List.of());
+                    first = light(top, List.of(n), List.of(), true);
                     if (first >= 0) break;
                 }
-                if (first < 0) first = light(top, List.of("=" + cfg.str("highlight.menu-switch", "Đổi menu")), List.of());
+                if (first < 0) first = light(top, List.of("=" + cfg.str("highlight.menu-switch", "Đổi menu")), List.of(), true);
             }
             // what to press is on another page: the page arrow
             if (!skip && first < 0 && bottom < 0 && (!names.isEmpty() || !mats.isEmpty()) && holder instanceof com.dex.gencore.gui.Gui) {
-                first = light(top, List.of(cfg.str("highlight.next-page", "Trang sau")), List.of());
-                if (first < 0) first = light(top, List.of(cfg.str("highlight.previous-page", "Trang trước")), List.of());
+                first = light(top, List.of(cfg.str("highlight.next-page", "Trang sau")), List.of(), false);
+                if (first < 0) first = light(top, List.of(cfg.str("highlight.previous-page", "Trang trước")), List.of(), false);
             }
             // the overlay in the title (pack players, chest menus of 1-6 rows)
             boolean want = (first >= 0 || bottom >= 0) && st != null && st.c().bool("focus", false)
@@ -485,8 +494,11 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
     private void menuItemGlint(Session s) {
         Steps.Step st = s.step();
         var top = s.player.getOpenInventory().getTopInventory();
+        // owner 30/11/2026: not while the player types in chat (clan name after "Lập bang hội": the menu closed
+        // for that, pointing at the menu again was wrong)
         boolean want = st != null && !s.hidden && !st.list("menu-path").isEmpty() && !boughtAlready(s, st)
-                && (top.getType() == InventoryType.CRAFTING || top.getType() == InventoryType.PLAYER);
+                && (top.getType() == InventoryType.CRAFTING || top.getType() == InventoryType.PLAYER)
+                && !GenMenuApi.awaitingChat(s.player.getUniqueId());
         var items = GenCorePlugin.instance().items();
         ItemStack[] inv = s.player.getInventory().getContents();
         for (int i = 0; i < inv.length; i++) {
@@ -637,12 +649,16 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
         return !unless.isEmpty() && s.countKind(unless) > 0;
     }
 
-    /** Glints the slots matching the names / materials (a name starting with = must match whole); first slot or -1. */
-    private int light(Inventory top, List<String> names, List<String> mats) {
+    /**
+     * Glints the slots matching the names / materials (a name starting with = must match whole); first slot or -1.
+     * {@code navOnly}: only the main menu's tab buttons and group switch.
+     */
+    private int light(Inventory top, List<String> names, List<String> mats, boolean navOnly) {
         if (names.isEmpty() && mats.isEmpty()) return -1;
         int first = -1;
         int exact = -1;
         for (int i = 0; i < top.getSize(); i++) {
+            if (navOnly && !com.dex.gencore.menu.MenuFrame.navigationSlot(i)) continue;
             ItemStack it = top.getItem(i);
             if (it == null || it.getType().isAir() || !it.hasItemMeta()) continue;
             ItemMeta meta = it.getItemMeta();
