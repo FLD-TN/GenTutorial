@@ -289,12 +289,12 @@ steps:
   playtime-claim:
     type: EVENT
     menu-path: ['=Quà online']
-    hint: 'Bấm &eMenu &7(ô số 9) &f> &bTiến Trình &f> &#59AEEEQuà online &fvà bấm mốc &a5 phút online &7(hoặc gõ /playtime)'
+    hint: 'Bấm &eMenu &7(ô số 9) &f> &bTiến Trình &f> &#59AEEEQuà online &fvà bấm mốc &a1 phút online &7(hoặc gõ /playtime)'
     event: 'playtime-claim'
-    line: 'Nhận quà &a5 phút'
-    bossbar: '&eMenu &7(ô số 9) &f> &bTiến Trình &f> &#59AEEEQuà online&f, bấm mốc &a5 phút online'
-    subtitle: 'Bấm mốc &a5 phút online'
-    highlight: ['5 phút online']
+    line: 'Nhận quà &a1 phút'
+    bossbar: '&eMenu &7(ô số 9) &f> &bTiến Trình &f> &#59AEEEQuà online&f, bấm mốc &a1 phút online'
+    subtitle: 'Bấm mốc &a1 phút online'
+    highlight: ['1 phút online']
     focus: true
   warzone:
     type: WORLD
