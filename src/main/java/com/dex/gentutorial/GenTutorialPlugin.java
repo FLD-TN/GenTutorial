@@ -998,6 +998,11 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
         Session s = sessions.get(p.getUniqueId());
         switch (sub) {
             case "skip" -> skip(p);
+            // the "[Về căn cứ]" button: back to the base (owner 30/11/2026)
+            case "ve", "home", "back" -> {
+                if (s == null) send(p, "not-running");
+                else s.goBack();
+            }
             case "off" -> {
                 if (s == null) send(p, "not-running");
                 else {
@@ -1094,7 +1099,7 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
             else if (a.length == 2) for (Player p : Bukkit.getOnlinePlayers()) out.add(p.getName());
             else if (a.length == 3 && a[0].equalsIgnoreCase("step")) for (Steps.Step st : steps.all) out.add(st.id());
         } else if (a.length == 1) {
-            out.addAll(List.of("skip", "off", "on"));
+            out.addAll(List.of("skip", "off", "on", "ve"));
         }
         String last = a.length == 0 ? "" : a[a.length - 1].toLowerCase(Locale.ROOT);
         out.removeIf(x -> !x.toLowerCase(Locale.ROOT).startsWith(last));

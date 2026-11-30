@@ -138,3 +138,10 @@ menu-hint:
   title: '&eChuyển sang Ô công cụ thứ 9'
   subtitle: '&fSau đó nhấn chuột phải'
   delay-seconds: 5
+
+# Bước cần căn cứ (đặt lõi, đặt máy, xây tường...) mà người chơi ở xa: bossbar chỉ đường về và dòng chat có nút
+# [Về căn cứ] (/huongdan ve). blocks: xa hơn bấy nhiêu block tính từ lõi (hoặc Cube được tìm cho họ) là ở xa;
+# repeat-seconds: gửi lại dòng chat sau bấy nhiêu giây nếu vẫn ở xa
+away:
+  blocks: 24
+  repeat-seconds: 60
