@@ -72,6 +72,21 @@ final class Data {
         set(u, key, l);
     }
 
+    /** Every player in the file. */
+    List<UUID> players() {
+        List<UUID> out = new ArrayList<>();
+        ConfigurationSection s = yaml.getConfigurationSection("players");
+        if (s == null) return out;
+        for (String k : s.getKeys(false)) {
+            try {
+                out.add(UUID.fromString(k));
+            } catch (IllegalArgumentException ignored) {
+                // not a player
+            }
+        }
+        return out;
+    }
+
     /** uuid of a player by the name saved in the file (offline players), null when none. */
     UUID byName(String name) {
         ConfigurationSection s = yaml.getConfigurationSection("players");

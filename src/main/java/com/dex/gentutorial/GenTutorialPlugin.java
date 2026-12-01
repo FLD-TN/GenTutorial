@@ -976,6 +976,42 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
         }, Math.max(1, cfg.integer("auto-start.delay-seconds", 3)) * 20L);
     }
 
+    /**
+     * Owner 01/12/2026: the base map was made new, every core is gone. Players doing the tutorial between the cube
+     * step and the last step that needs the base (home) go back to "Tới Cube" (a new free cube), online or not.
+     */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onMapReset(com.dex.gencore.api.event.MapResetEvent event) {
+        Steps.Step cube = null;
+        int lastBase = -1;
+        for (Steps.Step st : steps.all) {
+            if (cube == null && st.type().equals("TELEPORT")) cube = st;
+            if (st.type().equals("HOME") || st.type().equals("CORE") || st.type().equals("PLACE_GENS")) lastBase = st.index();
+        }
+        if (cube == null) return;
+        int moved = 0;
+        for (UUID u : data.players()) {
+            if (!"running".equals(state(u))) continue;
+            Steps.Step st = steps.byId(data.get(u, "step"));
+            if (st == null || st.index() <= cube.index() || st.index() > lastBase) continue;
+            data.set(u, "step", cube.id());
+            data.set(u, "cube", null);
+            moved++;
+            Session old = sessions.remove(u);
+            if (old != null) {
+                old.end();
+                Player p = old.player;
+                if (p.isOnline()) {
+                    Session s = new Session(this, p, cube.index());
+                    sessions.put(u, s);
+                    s.begin(true);
+                }
+            }
+        }
+        data.save();
+        if (moved > 0) getLogger().info("Map reset: " + moved + " player(s) back to the tutorial step " + cube.id());
+    }
+
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         Session s = sessions.remove(event.getPlayer().getUniqueId());
