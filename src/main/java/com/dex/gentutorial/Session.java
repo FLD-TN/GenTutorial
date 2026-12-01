@@ -375,6 +375,8 @@ final class Session {
     void tick() {
         Steps.Step s = step();
         if (s == null) return;
+        // owner 01/12/2026: in another player's clan during the base chapters: straight to the gear chapter
+        if (plugin.otherClanJump(this, s)) return;
         tick++;
         int[] p = progress(s);
         boolean done = p[0] >= p[1];

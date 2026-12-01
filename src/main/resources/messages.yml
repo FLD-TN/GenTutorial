@@ -45,6 +45,8 @@ need-clan: '&cBạn không còn trong Bang hội&f: lập hoặc vào bang &7(/c
 # Bước đặt lõi mà trong túi không có Lõi Cube (vào bang người khác nên không được tặng)
 # Người vào bang có sẵn, không có quyền đặt nhà bang: bước /clan sethome tự bỏ qua (chủ server 01/12/2026)
 sethome-no-permission: '&#BFC7D5Nhà bang do Minh Chủ hoặc Phó Bang đặt, bạn bỏ qua bước này. Về căn cứ bằng &f/clan home &#BFC7D5khi bang đã có nhà.'
+# Vào bang của người khác trong lúc làm chương lập/bảo vệ căn cứ: chuyển thẳng tới chương Trang bị (config other-clan)
+other-clan-skip: '&#BFC7D5Bạn đã vào bang của người khác nên bỏ qua phần lập và bảo vệ căn cứ. Tiếp theo: &f%chapter%'
 core-buy: 'Bạn chưa có &bLõi Cube&f: mua ở &eMenu &7(ô số 9) &f> &6Cửa Hàng'
 # Bước phù phép mà trong túi không còn món đó (bán, chết mất đồ)
 enchant-no-item: 'Trong túi không còn món cần phù phép: mua lại ở &eMenu &7(ô số 9) &f> &cChiến Đấu &f> &#FF5555Chiến đấu & công cụ'

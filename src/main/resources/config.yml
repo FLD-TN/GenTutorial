@@ -147,3 +147,11 @@ menu-hint:
 away:
   blocks: 32
   repeat-seconds: 120
+
+# Người chơi vào bang của người khác (không phải Minh Chủ) khi đang ở các chương lập/bảo vệ căn cứ - mới vào, hoặc
+# giải tán bang mình rồi vào bang khác: bỏ qua các chương đó, chuyển thẳng tới bước đầu của to-chapter.
+# Không tính là bỏ qua bước, vẫn nhận thưởng cuối. Mã chương theo steps.yml (chủ server 01/12/2026)
+other-clan:
+  enabled: true
+  skip-chapters: [first, protect]
+  to-chapter: gear

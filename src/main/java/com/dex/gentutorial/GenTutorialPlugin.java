@@ -333,6 +333,33 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
         s.begin(true);
     }
 
+    /**
+     * Owner 01/12/2026: a player in a clan he does not lead (joined another player's clan instead of making one, at the
+     * start or after disbanding his own) skips the base chapters (other-clan.skip-chapters) and goes to the first step
+     * of other-clan.to-chapter. Not counted as skipped: the finish reward stays.
+     */
+    boolean otherClanJump(Session s, Steps.Step cur) {
+        if (!cfg.bool("other-clan.enabled", true)) return false;
+        List<String> from = cfg.list("other-clan.skip-chapters");
+        if (from.isEmpty()) from = List.of("first", "protect");
+        Steps.Chapter ch = steps.chapters.get(cur.chapter());
+        if (from.stream().noneMatch(ch.id()::equalsIgnoreCase)) return false;
+        UUID u = s.id;
+        UUID clan = GenMenuApi.clanOf(u);
+        if (clan == null) return false;
+        var info = com.dex.gencore.GenCorePlugin.instance().clans().info(clan);
+        if (info == null || info.leader() == null || info.leader().equals(u)) return false;
+        String to = cfg.str("other-clan.to-chapter", "gear");
+        Steps.Chapter target = null;
+        for (Steps.Chapter c : steps.chapters) if (c.id().equalsIgnoreCase(to)) target = c;
+        if (target == null || target.index() <= ch.index()) return false;
+        s.index = target.steps().get(0).index();
+        send(s.player, "other-clan-skip", "chapter", Text.plain(target.name()));
+        s.begin(true);
+        data.save();
+        return true;
+    }
+
     void skip(Player p) {
         Session s = sessions.get(p.getUniqueId());
         if (s == null) {
