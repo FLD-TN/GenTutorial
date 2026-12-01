@@ -2,3 +2,5 @@
 # 01/12/2026: mua block thủ loại nào cũng được
 steps.buy-blocks.hint: 'Bấm &eMenu &7(ô số 9) &f> &6Cửa Hàng &f> &#B57BFFBlock thủ &fvà mua &a48 &fStone &7(hoặc gõ /blocks)'
 steps.buy-blocks.subtitle: 'Mua &a48 &fStone ở &6Cửa Hàng &f> &#B57BFFBlock thủ'
+# 01/12/2026: mua Generators loại nào cũng được
+steps.buy-gens.hint: 'Bấm &eMenu &7(ô số 9) &ftrên thanh công cụ > &6Cửa Hàng &f> &#FFB86BGenerators&f, mua &a8 &fFlint Generator &7(hoặc gõ /gens)'

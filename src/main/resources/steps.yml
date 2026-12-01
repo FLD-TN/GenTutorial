@@ -87,10 +87,12 @@ steps:
   buy-gens:
     type: ITEMS
     menu-path: ['=Generators']
-    hint: 'Bấm &eMenu &7(ô số 9) &ftrên thanh công cụ > &6Cửa Hàng &f> &#FFB86BGenerators&f, mua &a8 &fFlint Generator &7(hoặc gõ /gens)'
+    hint: 'Bấm &eMenu &7(ô số 9) &ftrên thanh công cụ > &6Cửa Hàng &f> &#FFB86BGenerators&f, mua &a8 &fGenerators &7(loại nào cũng được, Flint rẻ nhất) (hoặc gõ /gens)'
     kind: GENERATOR
-    # chỉ tính máy này (mã trong generators.yml): cobble = Flint Generator
+    # máy gợi ý (mã trong generators.yml): cobble = Flint Generator. Mua loại nào cũng tính
     item-id: cobble
+    # true = chỉ tính Generators MUA trong shop từ lúc tới bước này (máy có sẵn, kit, được cho không tính)
+    must-buy: true
     amount: 8
     line: 'Mua 8 &aGenerators'
     bossbar: 'Mở &eMenu &7(ô số 9) &f> &6Cửa Hàng &f> &#FFB86BGenerators&f, mua %progress% máy &7(/gens)'

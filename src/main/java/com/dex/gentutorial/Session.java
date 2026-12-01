@@ -143,13 +143,13 @@ final class Session {
         if (what.equals("gen-upgrade")) plugin.data().add(id, "did", "gen-upgrade");
         String[] p = what.split(":");
         if (p.length < 2) return;
-        // owner 01/12/2026: block thủ bought in the shop while on a "buy block thủ" step (blocks given or held
-        // before do not count: the player must learn to buy them)
-        if (p[0].equals("protection-buy")) {
-            if (s.type().equals("ITEMS") && kind(s.str("kind", "")) == GenItems.Kind.PROTECTION) {
+        // owner 01/12/2026: block thủ / generators bought in the shop while on their "buy" step (any kind; what was
+        // given or held before does not count: the player must learn to buy them). item-buy:<KIND>:<n>
+        if (p[0].equals("item-buy") && p.length >= 3) {
+            if (s.type().equals("ITEMS") && kind(s.str("kind", "GENERATOR")).name().equals(p[1])) {
                 int n;
                 try {
-                    n = Integer.parseInt(p[1]);
+                    n = Integer.parseInt(p[2]);
                 } catch (NumberFormatException ex) {
                     n = 0;
                 }
@@ -483,8 +483,9 @@ final class Session {
             case "CORE" -> new int[]{clan != null && core.cubes().count(clan) > 0 ? 1 : 0, 1};
             case "ITEMS" -> {
                 GenItems.Kind kind = kind(s.str("kind", "GENERATOR"));
-                // owner 01/12/2026: block thủ must be bought in the shop during this step (must-buy, on by default)
-                if (kind == GenItems.Kind.PROTECTION && s.c().bool("must-buy", true)) {
+                // owner 01/12/2026: block thủ / generators must be bought in the shop during this step, any kind
+                // (must-buy, on by default)
+                if ((kind == GenItems.Kind.PROTECTION || kind == GenItems.Kind.GENERATOR) && s.c().bool("must-buy", true)) {
                     yield new int[]{bought(s), need};
                 }
                 // item-id: only that generator / block counts (owner 27/11/2026: the Clay generator of the starter
