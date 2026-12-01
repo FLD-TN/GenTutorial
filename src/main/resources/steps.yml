@@ -158,14 +158,14 @@ steps:
   buy-blocks:
     type: ITEMS
     menu-path: ['=Block thủ']
-    hint: 'Bấm &eMenu &7(ô số 9) &f> &6Cửa Hàng &f> &#B57BFFBlock thủ &fvà mua &a48 &fStone &7(hoặc gõ /blocks)'
+    hint: 'Bấm &eMenu &7(ô số 9) &f> &6Cửa Hàng &f> &#B57BFFBlock thủ &fvà mua &a48 &9Block thủ &7(loại nào cũng được, Stone rẻ nhất) (hoặc gõ /blocks)'
     kind: PROTECTION
-    # chỉ tính block thủ này (mã trong protection-blocks.yml)
+    # block thủ gợi ý (mã trong protection-blocks.yml); mua loại nào cũng tính. item-id-strict: true = chỉ tính loại này
     item-id: stone
     amount: 48
     line: 'Mua &9Block thủ'
     bossbar: '&eMenu &7(ô số 9) &f> &6Cửa Hàng &f> &#B57BFFBlock thủ&f, mua %progress% &9Block thủ &7(/blocks)'
-    subtitle: 'Mua &a48 &fStone ở &6Cửa Hàng &f> &#B57BFFBlock thủ'
+    subtitle: 'Mua &a48 &9Block thủ &fở &6Cửa Hàng &f> &#B57BFFBlock thủ &7(loại nào cũng được)'
     highlight-materials: [STONE]
     focus: true
   wall:

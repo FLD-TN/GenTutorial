@@ -461,7 +461,9 @@ final class Session {
                 GenItems.Kind kind = kind(s.str("kind", "GENERATOR"));
                 // item-id: only that generator / block counts (owner 27/11/2026: the Clay generator of the starter
                 // kit is no Flint generator)
-                String only = s.str("item-id", "");
+                // owner 01/12/2026: block thủ of any kind counts (a player who bought another block is not stuck);
+                // item-id there only says which one to show. item-id-strict: true = only that one (generators: on)
+                String only = s.bool("item-id-strict", kind != GenItems.Kind.PROTECTION) ? s.str("item-id", "") : "";
                 int placed = 0;
                 CubePos cube = cube();
                 if (cube != null && kind == GenItems.Kind.GENERATOR) {
