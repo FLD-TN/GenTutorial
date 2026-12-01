@@ -842,13 +842,7 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
             if (clan == null || GenMenuApi.playerData(p.getUniqueId(), "tutorial-core-gift") != null) continue;
             if (GenMenuApi.clanMembers(clan).size() > 1 || core.cubes().count(clan) > 0) continue;
             GenMenuApi.playerData(p.getUniqueId(), "tutorial-core-gift", "1");
-            // owner 01/12/2026: one gift core per IP per season (alts making clans to hand the core to the main)
-            UUID ip = ipId(p);
-            if (ip != null && GenMenuApi.playerData(ip, "tutorial-core-gift") != null) {
-                send(p, "core-gift-ip-used");
-                continue;
-            }
-            if (ip != null) GenMenuApi.playerData(ip, "tutorial-core-gift", p.getName());
+            // owner 01/12/2026 (later): every account that makes a clan gets the core, no per-IP limit
             for (ItemStack left : p.getInventory().addItem(core.items().core()).values()) {
                 p.getWorld().dropItemNaturally(p.getLocation(), left);
             }

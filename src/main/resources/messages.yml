@@ -36,7 +36,6 @@ finished-chat:
 free-used: '&#7CFC9A✔ Miễn phí (hướng dẫn): &f%item%'
 # Cùng IP đã nhận ở tài khoản khác (mỗi IP 1 lần)
 finished-ip-used: '&#FFD166(!) Bạn đã xong hướng dẫn. IP này đã nhận phần thưởng hướng dẫn ở tài khoản khác nên không nhận thêm.'
-core-gift-ip-used: '&#BFC7D5IP này đã nhận Lõi Cube tặng ở tài khoản khác. Mua Lõi Cube ở &eMenu &7(ô số 9) &f> &6Cửa Hàng&#BFC7D5.'
 core-gift: '&#7CFC9A✔ Lập bang thành công! Bạn được tặng &b1 Lõi Cube&#7CFC9A.'
 cube-found: '&#7CFC9A✔ Đã đưa bạn tới một Cube trống. Đặt Lõi Cube để chiếm Cube này!'
 cube-none: '&#FF6B6B✘ Chưa tìm được Cube trống, thử lại sau 10 giây. Bạn cũng có thể tự đi tìm một Cube trống.'
