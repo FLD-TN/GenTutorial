@@ -139,9 +139,9 @@ menu-hint:
   subtitle: '&fSau đó nhấn chuột phải'
   delay-seconds: 5
 
-# Bước cần căn cứ (đặt lõi, đặt máy, xây tường...) mà người chơi ở xa: bossbar chỉ đường về và dòng chat có nút
-# [Về căn cứ] (/huongdan ve). blocks: xa hơn bấy nhiêu block tính từ lõi (hoặc Cube được tìm cho họ) là ở xa;
-# repeat-seconds: gửi lại dòng chat sau bấy nhiêu giây nếu vẫn ở xa
+# Sau khi đặt Lõi Cube, bước cần căn cứ (đặt máy, xây tường...) mà người chơi ở xa (chết, warp, đi xa): bossbar chỉ
+# đường về và dòng chat có nút [Về căn cứ] (/huongdan ve: về cạnh lõi; chưa đặt lõi thì về chỗ được dịch chuyển).
+# blocks: xa lõi hơn bấy nhiêu block là ở xa; repeat-seconds: dòng chat nhắc lại sau bấy nhiêu giây
 away:
-  blocks: 24
-  repeat-seconds: 60
+  blocks: 32
+  repeat-seconds: 120

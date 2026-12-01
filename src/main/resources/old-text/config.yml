@@ -1,0 +1,3 @@
+# Giá trị mặc định của jar trước. Dòng nào trên server còn đúng giá trị này thì dùng giá trị mới của jar.
+away.blocks: 24
+away.repeat-seconds: 60

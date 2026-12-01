@@ -1,0 +1,4 @@
+# Chữ mặc định của jar trước. Dòng nào trên server còn đúng chữ này thì dùng chữ mới của jar.
+away: '&eBạn đang ở xa căn cứ&f: gõ &a/clan home &fhoặc bấm &a[Về căn cứ] &ftrong chat'
+away-chat: '&e&lHƯỚNG DẪN &7| &fBạn đang ở xa căn cứ. Gõ &a/clan home &fhoặc bấm '
+back-done: '&#7CFC9A✔ Đã đưa bạn về Cube của bạn'

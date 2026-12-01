@@ -49,14 +49,16 @@ enchant-no-item: 'Trong túi không còn món cần phù phép: mua lại ở &e
 # Menu Phù phép: giáp cần phù phép đang mặc trên người (menu chỉ lấy đồ trong túi). %item%
 enchant-take-off: '&eCởi &f%item% &era túi đồ rồi bấm vào nó để phù phép'
 # Ở xa căn cứ trong bước cần căn cứ (đặt lõi, đặt máy, xây tường...): bossbar, dòng chat có nút bấm (/huongdan ve)
-away: '&eBạn đang ở xa căn cứ&f: gõ &a/clan home &fhoặc bấm &a[Về căn cứ] &ftrong chat'
-away-chat: '&e&lHƯỚNG DẪN &7| &fBạn đang ở xa căn cứ. Gõ &a/clan home &fhoặc bấm '
+away: '&eBạn đang ở xa căn cứ&f: bấm &a[Về căn cứ] &ftrong chat hoặc gõ &a/huongdan ve'
+away-chat: '&e&lHƯỚNG DẪN &7| &fBạn đang ở xa căn cứ. Bấm nút này &a→ '
+away-chat-after: ' &fhoặc dùng lệnh &a/huongdan ve'
 away-button: '&a&l[Về căn cứ]'
 away-hover: '&fBấm để về căn cứ của bạn'
 back-combat: '&#FF6B6B✘ Đang giao tranh, chưa về căn cứ được'
 back-no-clan: '&#FF6B6B✘ Bạn chưa có bang hội'
 back-wait: '&#FF6B6B✘ Thử lại sau &f%seconds% giây'
-back-done: '&#7CFC9A✔ Đã đưa bạn về Cube của bạn'
+back-done: '&#7CFC9A✔ Đã đưa bạn về căn cứ'
+back-no-spot: '&#FF6B6B✘ Quanh Lõi Cube không còn chỗ đứng, hãy dọn bớt block quanh lõi'
 overview-done: '&#BFC7D5Xem bảng tổng quan Generators trên máy của bạn.'
 admin-help:
   - '&#FFD166/gentutorial reload'

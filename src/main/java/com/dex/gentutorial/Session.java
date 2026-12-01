@@ -366,9 +366,10 @@ final class Session {
             text = plugin.msg().str("need-clan", "&cBạn không còn trong Bang hội&f: lập hoặc vào bang &7(/clan) &fđể tiếp tục");
         } else if (away(s)) {
             // owner 30/11/2026: killed or teleported away while the step needs the base: the way back
-            text = plugin.msg().str("away", "&eBạn đang ở xa căn cứ&f: gõ &a/clan home &fhoặc bấm &a[Về căn cứ] &ftrong chat");
+            text = plugin.msg().str("away", "&eBạn đang ở xa căn cứ&f: bấm &a[Về căn cứ] &ftrong chat hoặc gõ &a/huongdan ve");
             long now = System.currentTimeMillis();
-            if (!wasAway || now - awayNoticeAt > plugin.cfg().integer("away.repeat-seconds", 60) * 1000L) {
+            // owner 01/12/2026: the chat line at most every away.repeat-seconds (2 minutes)
+            if (now - awayNoticeAt > plugin.cfg().integer("away.repeat-seconds", 120) * 1000L) {
                 awayNoticeAt = now;
                 sendBackLine();
             }
@@ -533,12 +534,12 @@ final class Session {
     }
 
     /** Steps done at the base (placing, picking up, building): away from it the way back is shown. */
-    private static final List<String> BASE_STEPS = List.of("CORE", "PLACE_GENS", "PICKUP", "GEN_MENU", "GEN_UPGRADE",
+    private static final List<String> BASE_STEPS = List.of("PLACE_GENS", "PICKUP", "GEN_MENU", "GEN_UPGRADE",
             "WALL", "BEACON");
 
     /**
-     * Whether the step needs the base and the player is not near it: before the core, the cube found for him; after
-     * it, any cube of his clan (more than away.blocks from its core counts as away).
+     * Owner 01/12/2026: only once the core is placed, and only when the step needs the base: farther than away.blocks
+     * (32) from every core of the clan, in another world (warp) or after a death. Before the core nothing is shown.
      */
     boolean away(Steps.Step s) {
         boolean base = BASE_STEPS.contains(s.type())
@@ -548,17 +549,13 @@ final class Session {
         if (clan == null) return false;
         Location at = player.getLocation();
         if (clan.equals(GenMenuApi.cubeOwner(at))) return false;
-        double far = plugin.cfg().num("away.blocks", 24);
+        double far = plugin.cfg().num("away.blocks", 32);
         List<BlockPos> cores = GenMenuApi.clanCores(clan);
-        if (!cores.isEmpty()) {
-            for (BlockPos c : cores) {
-                if (c.world().equals(at.getWorld().getName()) && c.center().distanceSquared(at) <= far * far) return false;
-            }
-            return true;
+        if (cores.isEmpty()) return false;
+        for (BlockPos c : cores) {
+            if (c.world().equals(at.getWorld().getName()) && c.center().distanceSquared(at) <= far * far) return false;
         }
-        Location spot = savedCubeSpot();
-        if (spot == null) return false;
-        return !spot.getWorld().equals(at.getWorld()) || spot.distanceSquared(at) > far * far;
+        return true;
     }
 
     /** Where the player was sent for his cube (before the core), null when none saved. */
@@ -584,12 +581,13 @@ final class Session {
                 .hoverEvent(net.kyori.adventure.text.event.HoverEvent.showText(Text.color(
                         plugin.msg().str("away-hover", "&fBấm để về căn cứ của bạn"))));
         player.sendMessage(Text.color(plugin.msg().str("away-chat",
-                "&e&lHƯỚNG DẪN &7| &fBạn đang ở xa căn cứ. Gõ &a/clan home &fhoặc bấm ")).append(button));
+                "&e&lHƯỚNG DẪN &7| &fBạn đang ở xa căn cứ. Bấm nút này &a→ ")).append(button)
+                .append(Text.color(plugin.msg().str("away-chat-after", " &fhoặc dùng lệnh &a/huongdan ve"))));
     }
 
     /**
-     * /huongdan ve: back to the base. With a core: /clan home (its warmup and cooldown; GenClans sets the home at
-     * the first core by itself). Before the core: the cube found for him, or another free one when someone took it.
+     * /huongdan ve (owner 01/12/2026, no clan home needed): with a core, next to the clan's first core; before it, the
+     * place he was sent to after making the clan (another cube without a core when someone took that one).
      */
     void goBack() {
         if (GenMenuApi.inCombat(player)) {
@@ -601,16 +599,23 @@ final class Session {
             plugin.send(player, "back-no-clan");
             return;
         }
-        if (!GenMenuApi.clanCores(clan).isEmpty()) {
-            player.performCommand("clan home");
-            return;
-        }
         long now = System.currentTimeMillis();
         if (now - backAt < 10_000) {
             plugin.send(player, "back-wait", "seconds", (10_000 - (now - backAt) + 999) / 1000);
             return;
         }
         backAt = now;
+        List<BlockPos> cores = GenMenuApi.clanCores(clan);
+        if (!cores.isEmpty()) {
+            Location near = nearCore(cores.get(0));
+            if (near == null) {
+                plugin.send(player, "back-no-spot");
+                return;
+            }
+            player.teleport(near);
+            plugin.send(player, "back-done");
+            return;
+        }
         Location spot = savedCubeSpot();
         if (spot != null && GenMenuApi.cubeOwner(spot) == null) {
             player.teleport(spot);
@@ -631,6 +636,39 @@ final class Session {
             return;
         }
         plugin.send(player, "cube-none");
+    }
+
+    /** A free spot to stand right next to the core (rings 1-3 around it, a few heights), else on top of it. */
+    private static Location nearCore(BlockPos core) {
+        World w = Bukkit.getWorld(core.world());
+        if (w == null) return null;
+        for (int r = 1; r <= 3; r++) {
+            for (int dy = 0; dy <= 2; dy++) {
+                for (int dx = -r; dx <= r; dx++) {
+                    for (int dz = -r; dz <= r; dz++) {
+                        if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+                        int x = core.x() + dx;
+                        int y = core.y() + dy;
+                        int z = core.z() + dz;
+                        if (standable(w, x, y, z)) {
+                            Location l = new Location(w, x + 0.5, y, z + 0.5);
+                            l.setDirection(new org.bukkit.util.Vector(core.x() + 0.5 - l.getX(), 0, core.z() + 0.5 - l.getZ()));
+                            return l;
+                        }
+                    }
+                }
+            }
+        }
+        return standable(w, core.x(), core.y() + 1, core.z()) ? new Location(w, core.x() + 0.5, core.y() + 1, core.z() + 0.5) : null;
+    }
+
+    private static boolean standable(World w, int x, int y, int z) {
+        if (y - 1 < w.getMinHeight() || y + 1 >= w.getMaxHeight()) return false;
+        var feet = w.getBlockAt(x, y, z);
+        var head = w.getBlockAt(x, y + 1, z);
+        var ground = w.getBlockAt(x, y - 1, z);
+        return feet.isPassable() && !feet.isLiquid() && head.isPassable() && !head.isLiquid() && ground.getType().isSolid()
+                && ground.getType() != Material.MAGMA_BLOCK && feet.getType() != Material.LAVA && feet.getType() != Material.FIRE;
     }
 
     /** Drops this player sold so far (GenCore stat, every way of selling). */

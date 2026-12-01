@@ -11,8 +11,10 @@ import org.bukkit.World;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * A free cube for a new player (owner 27/11/2026): no owner, claimable by GenCore's rules, empty inside, a floor under
- * its middle and at least one open side (never shut a player in). Random picks, a few per tick (main thread).
+ * A cube for a new player: no core in it (owner 01/12/2026: it need not be empty, cubes of raided clans keep their
+ * blocks), claimable by GenCore's rules, a floor and room under its middle for the core and the player, no
+ * generator / protection block / turret close to that spot, and at least one open side (never shut a player in).
+ * Random picks, a few per tick (main thread).
  */
 final class CubeFinder {
 
@@ -54,11 +56,19 @@ final class CubeFinder {
             if (w.getType(x0, c.minY(), z0).isSolid()) floorY = c.minY() + 1;
             else if (w.getType(x0, c.minY() - 1, z0).isSolid()) floorY = c.minY();
             else return null;
-            // empty inside (the shell may stay)
-            for (int yy = floorY; yy <= c.minY() + 14; yy++) {
-                for (int xx = c.minX() + 1; xx <= c.minX() + 14; xx++) {
-                    for (int zz = c.minZ() + 1; zz <= c.minZ() + 14; zz++) {
-                        if (!w.getType(xx, yy, zz).isAir()) return null;
+            // room for the core (middle) and the player (3 blocks south of it, where he is sent): two air blocks each
+            for (int yy = floorY; yy <= floorY + 1; yy++) {
+                if (!w.getType(x0, yy, z0).isAir() || !w.getType(x0, yy, z0 + 3).isAir()) return null;
+            }
+            if (!w.getType(x0, floorY - 1, z0 + 3).isSolid()) return null;
+            // nothing of another clan close to the core spot (GenCore would refuse the core there)
+            for (int dx = -2; dx <= 2; dx++) {
+                for (int dy = -1; dy <= 2; dy++) {
+                    for (int dz = -2; dz <= 2; dz++) {
+                        BlockPos q = new BlockPos(c.world(), x0 + dx, floorY + dy, z0 + dz);
+                        if (core.gens().at(q) != null || core.protections().at(q) != null || core.turrets().at(q) != null) {
+                            return null;
+                        }
                     }
                 }
             }
