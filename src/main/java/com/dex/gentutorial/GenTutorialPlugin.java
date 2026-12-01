@@ -564,7 +564,9 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
         boolean pack = hasPack(p);
         String sub = cfg.str("menu-hint.subtitle", "&fSau đó nhấn chuột phải");
         String big = cfg.str("menu-hint.title", "&eChuyển sang Ô công cụ thứ 9");
-        p.showTitle(net.kyori.adventure.title.Title.title(Text.color(pack ? dimTitle(big) : big), Text.color(sub),
+        // owner 01/12/2026: no dark layer over the screen any more (menu-hint.dim: true brings it back)
+        boolean dim = pack && cfg.bool("menu-hint.dim", false);
+        p.showTitle(net.kyori.adventure.title.Title.title(Text.color(dim ? dimTitle(big) : big), Text.color(sub),
                 net.kyori.adventure.title.Title.Times.times(Duration.ZERO, Duration.ofMillis(2500), Duration.ofMillis(300))));
         if (pack) p.sendActionBar(Text.color("&f" + Glyphs.of(0xE800)));
         dimmed.add(p.getUniqueId());

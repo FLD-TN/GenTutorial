@@ -134,7 +134,9 @@ pack:
 # ô số 9 (pack hướng dẫn), 2 dòng chữ dưới đây ở giữa màn hình. Không có pack: chỉ 2 dòng chữ. Item Menu lấp lánh.
 # delay-seconds: chờ title của bước hiện xong rồi mới phủ
 menu-hint:
-  # 2 dòng (title / subtitle chỉ có 1 dòng mỗi cái): dòng to nằm giữa lớp xám, dòng nhỏ bên dưới. Giữ ngắn để vừa màn hình nhỏ
+  # 2 dòng (title / subtitle chỉ có 1 dòng mỗi cái): dòng to ở giữa, dòng nhỏ bên dưới. Giữ ngắn để vừa màn hình nhỏ
+  # dim: true = phủ lớp tối lên màn hình sau chữ (pack hướng dẫn). Chủ server 01/12/2026: tắt
+  dim: false
   title: '&eChuyển sang Ô công cụ thứ 9'
   subtitle: '&fSau đó nhấn chuột phải'
   delay-seconds: 5
