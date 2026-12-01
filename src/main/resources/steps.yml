@@ -162,6 +162,9 @@ steps:
     kind: PROTECTION
     # block thủ gợi ý (mã trong protection-blocks.yml); mua loại nào cũng tính. item-id-strict: true = chỉ tính loại này
     item-id: stone
+    # true = chỉ tính block thủ MUA trong shop từ lúc tới bước này (block có sẵn trong túi, kit, được cho không tính).
+    # false = tính cả block có sẵn trong túi và đã đặt
+    must-buy: true
     amount: 48
     line: 'Mua &9Block thủ'
     bossbar: '&eMenu &7(ô số 9) &f> &6Cửa Hàng &f> &#B57BFFBlock thủ&f, mua %progress% &9Block thủ &7(/blocks)'

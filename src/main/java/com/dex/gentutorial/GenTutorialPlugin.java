@@ -176,6 +176,7 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
         data.set(u, "step", steps.all.get(0).id());
         data.set(u, "skipped", null);
         data.set(u, "did", null);
+        data.set(u, "bought", null);
         data.set(u, "started", stamp());
         data.set(u, "finished", null);
         Session s = new Session(this, p, 0);
@@ -305,6 +306,7 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
         data.set(u, "step", steps.all.isEmpty() ? null : steps.all.get(0).id());
         data.set(u, "skipped", null);
         data.set(u, "did", null);
+        data.set(u, "bought", null);
         data.set(u, "hidden", null);
         data.set(u, "cube", null);
         data.set(u, "started", stamp());
