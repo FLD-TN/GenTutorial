@@ -164,6 +164,23 @@ final class Session {
         if (p[0].equals("enchant") && p.length >= 3) plugin.data().add(id, "did", "enchant:" + group + ":" + p[2].toLowerCase(Locale.ROOT));
     }
 
+    private boolean sethomeTold;
+
+    private static boolean sethomeStep(Steps.Step s) {
+        for (String c : s.list("commands")) if (c.toLowerCase(Locale.ROOT).contains("sethome")) return true;
+        return false;
+    }
+
+    /** Block thủ this player placed during the tutorial (counted by the plugin on every place). */
+    int placedProtections() {
+        String v = plugin.data().get(id, "placed-protection");
+        try {
+            return v == null ? 0 : Integer.parseInt(v);
+        } catch (NumberFormatException ex) {
+            return 0;
+        }
+    }
+
     /** Block thủ bought in the shop while on this step (must-buy). */
     int bought(Steps.Step s) {
         String v = plugin.data().get(id, "bought." + s.id());
@@ -504,8 +521,8 @@ final class Session {
                 yield new int[]{count(kind, only) + placed, need};
             }
             case "PLACE_GENS" -> {
-                CubePos cube = cube();
-                yield new int[]{cube == null ? 0 : core.gens().countIn(cube), need};
+                // owner 01/12/2026: only generators this player placed (joined a clan whose base already has some)
+                yield new int[]{core.gens().countOwnedBy(id), need};
             }
             case "PICKUP" -> {
                 // auto-sell sells a pile instead of picking it up: a sale counts as picked up too
@@ -532,6 +549,11 @@ final class Session {
             }
             case "WALL" -> {
                 // owner 29/11/2026: block thủ anywhere in the cube counts (the outlined spots are only a suggestion)
+                // owner 01/12/2026: in a clan of several, only the block thủ this player placed (the base of a clan he
+                // joined may already have walls); alone, every block thủ of the cube is his
+                if (clan != null && core.clans().members(clan).size() > 1) {
+                    yield new int[]{placedProtections(), need};
+                }
                 CubePos cube = cube();
                 yield new int[]{cube == null ? 0 : core.protections().countIn(cube, b -> true), need};
             }
@@ -543,6 +565,18 @@ final class Session {
             case "SPAWN" -> new int[]{GenMenuApi.inSpawn(player.getLocation()) ? 1 : 0, 1};
             case "HOME" -> new int[]{clan != null && clan.equals(GenMenuApi.cubeOwner(player.getLocation())) ? 1 : 0, 1};
             case "EVENT" -> new int[]{flag || doneBefore(s) ? 1 : 0, 1};
+            // owner 01/12/2026: /clan sethome of a member without the right to set the home (joined another clan):
+            // the step is not his to do, it is skipped (told once)
+            case "COMMAND" -> {
+                if (sethomeStep(s) && clan != null && !core.clans().can(id, "SET_HOME")) {
+                    if (!sethomeTold) {
+                        sethomeTold = true;
+                        plugin.send(player, "sethome-no-permission");
+                    }
+                    yield new int[]{1, 1};
+                }
+                yield new int[]{flag ? 1 : 0, 1};
+            }
             default -> new int[]{flag ? 1 : 0, 1}; // OPEN_MENU, GEN_MENU, COMMAND
         };
     }

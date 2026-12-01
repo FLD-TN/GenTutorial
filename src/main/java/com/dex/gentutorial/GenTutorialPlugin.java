@@ -177,6 +177,7 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
         data.set(u, "skipped", null);
         data.set(u, "did", null);
         data.set(u, "bought", null);
+        data.set(u, "placed-protection", null);
         data.set(u, "started", stamp());
         data.set(u, "finished", null);
         Session s = new Session(this, p, 0);
@@ -307,6 +308,7 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
         data.set(u, "skipped", null);
         data.set(u, "did", null);
         data.set(u, "bought", null);
+        data.set(u, "placed-protection", null);
         data.set(u, "hidden", null);
         data.set(u, "cube", null);
         data.set(u, "started", stamp());
@@ -1012,6 +1014,26 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
         }
         data.save();
         if (moved > 0) getLogger().info("Map reset: " + moved + " player(s) back to the tutorial step " + cube.id());
+    }
+
+    /** Owner 01/12/2026: block thủ placed by a player in the tutorial (the wall step of a clan of several). */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPlace(org.bukkit.event.block.BlockPlaceEvent event) {
+        Player p = event.getPlayer();
+        if (!sessions.containsKey(p.getUniqueId())) return;
+        com.dex.gencore.util.BlockPos pos = com.dex.gencore.util.BlockPos.of(event.getBlock().getLocation());
+        Bukkit.getScheduler().runTask(this, () -> {
+            if (com.dex.gencore.GenCorePlugin.instance().protections().at(pos) == null) return;
+            UUID u = p.getUniqueId();
+            String v = data.get(u, "placed-protection");
+            int n;
+            try {
+                n = v == null ? 0 : Integer.parseInt(v);
+            } catch (NumberFormatException ex) {
+                n = 0;
+            }
+            data.set(u, "placed-protection", n + 1);
+        });
     }
 
     @EventHandler
