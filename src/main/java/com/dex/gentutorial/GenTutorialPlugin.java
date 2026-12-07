@@ -981,6 +981,8 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         Player p = event.getPlayer();
+        // GenBots' bots: no tutorial, no pack
+        if (p.hasMetadata("genbots-bot")) return;
         sendPack(p);
         // owner 27/11/2026: new = not in data.yml (not the world's playerdata, which a map change wipes)
         boolean first = !data.known(p.getUniqueId());
