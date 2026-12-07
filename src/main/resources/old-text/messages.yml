@@ -2,3 +2,6 @@
 away: '&eBạn đang ở xa căn cứ&f: gõ &a/clan home &fhoặc bấm &a[Về căn cứ] &ftrong chat'
 away-chat: '&e&lHƯỚNG DẪN &7| &fBạn đang ở xa căn cứ. Gõ &a/clan home &fhoặc bấm '
 back-done: '&#7CFC9A✔ Đã đưa bạn về Cube của bạn'
+stand-not-here: '&#FF6B6B✘ Hãy đứng vào ô có viền xanh trong căn cứ rồi gõ lại &f/clan sethome'
+back-combat: '&#FF6B6B✘ Đang giao tranh, chưa về căn cứ được'
+back-no-clan: '&#FF6B6B✘ Bạn chưa có bang hội'

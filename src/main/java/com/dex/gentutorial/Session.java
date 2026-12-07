@@ -658,7 +658,7 @@ final class Session {
      */
     void goBack() {
         if (GenMenuApi.inCombat(player)) {
-            plugin.send(player, "back-combat");
+            plugin.send(player, "back-combat", "seconds", GenMenuApi.combatSecondsLeft(player));
             return;
         }
         UUID clan = GenMenuApi.clanOf(id);
