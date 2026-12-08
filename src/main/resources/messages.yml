@@ -18,6 +18,8 @@ board:
   pending: '&8- &7%plain%'
   footer: '&7/huongdan skip &8- &7/huongdan off'
 
+# Bấm Từ chối ở menu chọn hướng dẫn
+declined: '&#BFC7D5Bạn đã từ chối hướng dẫn, không nhận quà hướng dẫn. Đổi ý thì gõ lại &8(&e/huongdan&8)'
 started: '&#7CFC9A✔ Bắt đầu hướng dẫn! Gõ &f/huongdan &#7CFC9Ađể xem các bước.'
 skip-confirm: '&#FFD166(!) Gõ lại &f/huongdan skip &#FFD166trong 10 giây để bỏ qua bước đang làm. Có bước bỏ qua thì không nhận thưởng cuối.'
 skipped: '&#FFD166(!) Đã bỏ qua bước: &f%step%'

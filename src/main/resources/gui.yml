@@ -1,4 +1,4 @@
-# GenTutorial - gui.yml: menu /huongdan
+# GenTutorial - gui.yml: menu chọn hướng dẫn + menu /huongdan
 # B = ô tiến độ, C = các chương theo thứ tự, X = đóng, . = kính trống
 guide:
   title: 'Hướng dẫn của bạn'
@@ -37,3 +37,53 @@ guide:
   close:
     material: BARRIER
     name: '&#FF8A8AĐóng'
+
+# Menu chọn hướng dẫn (chủ server 09/12/2026): người mới vào thấy menu này trước, phải chọn mới đóng được.
+# I = thông tin, Y = đồng ý (làm hướng dẫn, xong nhận quà), N = từ chối (không làm, không nhận quà), . = kính trống
+# Từ chối rồi vẫn gõ /huongdan để mở lại menu này và chọn đồng ý.
+# %money% = finish.money trong config.yml. Quà trong lore nên đúng tên món phát ở finish.commands.
+choice:
+  title: 'Hướng dẫn tân thủ'
+  # true = bấm Esc thì menu mở lại cho tới khi chọn
+  force: true
+  layout:
+    - '....I....'
+    - '.........'
+    - '..N...Y..'
+  filler: GRAY_STAINED_GLASS_PANE
+  info:
+    material: BOOK
+    name: '&#FFD24CChào mừng tới GenPvP'
+    lore:
+      - '&7Bạn mới vào server lần đầu.'
+      - ''
+      - '&fHướng dẫn đi cùng bạn từng'
+      - '&fbước: lập bang, chiếm Cube,'
+      - '&fđặt Generators, mua trang bị.'
+      - ''
+      - '&fLàm xong toàn bộ được nhận:'
+      - '&a$%money%'
+      - '&fx1 &#FFB3C1&lHộp Bùa Ngẫu Nhiên'
+      - '&fx1 &aMoney &fBuff'
+      - ''
+      - '&7Chọn một trong hai nút bên dưới.'
+  accept:
+    material: LIME_CONCRETE
+    name: '&#7CFC9AĐồng ý làm hướng dẫn'
+    lore:
+      - '&7Bắt đầu hướng dẫn ngay.'
+      - ''
+      - '&a✔ &fNhận quà khi hoàn thành'
+      - '&7Bỏ qua bước nào thì mất quà.'
+      - ''
+      - '&8[&#7CFC9AChuột trái để bắt đầu&8]'
+  decline:
+    material: RED_CONCRETE
+    name: '&#FF8A8ATừ chối hướng dẫn'
+    lore:
+      - '&7Tự chơi, không làm hướng dẫn.'
+      - ''
+      - '&c✘ &fKhông nhận quà hướng dẫn'
+      - '&7Đổi ý: gõ /huongdan để chọn lại.'
+      - ''
+      - '&8[&#FF8A8AChuột trái để từ chối&8]'

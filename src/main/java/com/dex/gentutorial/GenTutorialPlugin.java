@@ -57,6 +57,8 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
     private final List<Location> mapGens = new ArrayList<>();
     private NamespacedKey markKey;
     private final java.util.Set<UUID> packLoaded = ConcurrentHashMap.newKeySet();
+    /** a pack is downloading / loading (the choice menu waits for it, not to cover the pack screens) */
+    private final java.util.Set<UUID> packPending = ConcurrentHashMap.newKeySet();
     private byte[] packHash;
     private Object papi;
     private final Data data = new Data(this);
@@ -85,6 +87,7 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
         getServer().getScheduler().runTaskTimer(this, data::save, 200L, 200L);
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(new GuideMenu.Listen(this), this);
+        getServer().getPluginManager().registerEvents(new ChoiceMenu.Listen(this), this);
         getServer().getScheduler().runTaskTimer(this, this::tick, 20L, 10L);
         getServer().getScheduler().runTaskTimer(this, this::highlight, 20L, 5L);
         getServer().getScheduler().runTaskTimer(this, this::coreGifts, 40L, 40L);
@@ -184,6 +187,50 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
         sessions.put(p.getUniqueId(), s);
         s.begin(true);
         send(p, "started");
+    }
+
+    /**
+     * Owner 09/12/2026: the tutorial does not start by itself, a menu asks first (accept = tutorial + reward,
+     * decline = no tutorial, no reward). The state "choosing" stays until a choice: leaving = asked again on join.
+     */
+    void offerChoice(Player p, boolean now) {
+        UUID u = p.getUniqueId();
+        data.set(u, "name", p.getName());
+        data.set(u, "state", "choosing");
+        if (now) {
+            ChoiceMenu.open(this, p);
+            return;
+        }
+        // wait while the resource pack is downloading / loading (max ~30 s), then open
+        int[] tries = {0};
+        Bukkit.getScheduler().runTaskTimer(this, task -> {
+            if (!p.isOnline() || !isChoosing(p)) {
+                task.cancel();
+                return;
+            }
+            if (packPending.contains(u) && tries[0]++ < 30) return;
+            task.cancel();
+            if (!(p.getOpenInventory().getTopInventory().getHolder() instanceof ChoiceMenu)) ChoiceMenu.open(this, p);
+        }, 0L, 20L);
+    }
+
+    boolean isChoosing(Player p) {
+        return "choosing".equals(state(p.getUniqueId()));
+    }
+
+    void chooseAccept(Player p) {
+        if (!isChoosing(p)) return;
+        start(p);
+        data.save();
+    }
+
+    void chooseDecline(Player p) {
+        if (!isChoosing(p)) return;
+        UUID u = p.getUniqueId();
+        data.set(u, "state", "declined");
+        data.set(u, "finished", stamp());
+        data.save();
+        send(p, "declined");
     }
 
     private void resume(Player p) {
@@ -969,10 +1016,15 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
         if (packMode().equals("send") && !PACK_ID.equals(event.getID())) return;
         UUID u = event.getPlayer().getUniqueId();
         switch (event.getStatus()) {
-            case SUCCESSFULLY_LOADED -> packLoaded.add(u);
-            case DECLINED, FAILED_DOWNLOAD, FAILED_RELOAD, INVALID_URL, DISCARDED -> packLoaded.remove(u);
-            default -> {
+            case SUCCESSFULLY_LOADED -> {
+                packLoaded.add(u);
+                packPending.remove(u);
             }
+            case DECLINED, FAILED_DOWNLOAD, FAILED_RELOAD, INVALID_URL, DISCARDED -> {
+                packLoaded.remove(u);
+                packPending.remove(u);
+            }
+            default -> packPending.add(u);
         }
     }
 
@@ -993,9 +1045,12 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
             data.set(u, "name", p.getName());
             if ("running".equals(st)) {
                 resume(p);
+            } else if ("choosing".equals(st)) {
+                // left without choosing: asked again
+                offerChoice(p, false);
             } else if (st == null || st.equals("not-started")) {
                 if ((first && cfg.bool("auto-start.new-players", true)) || cfg.bool("auto-start.existing-players", false)) {
-                    start(p);
+                    offerChoice(p, false);
                 } else if (st == null) {
                     data.set(u, "state", "not-started");
                 }
@@ -1064,6 +1119,7 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
         Session s = sessions.remove(event.getPlayer().getUniqueId());
         if (s != null) s.end();
         packLoaded.remove(event.getPlayer().getUniqueId());
+        packPending.remove(event.getPlayer().getUniqueId());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -1135,8 +1191,12 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
                     return true;
                 }
                 if (s == null) {
-                    if ("running".equals(st)) resume(p);
-                    else start(p);
+                    if (!"running".equals(st)) {
+                        // not started / declined / not chosen yet: the choice menu (accept = reward at the end)
+                        offerChoice(p, true);
+                        return true;
+                    }
+                    resume(p);
                 }
                 GuideMenu.open(this, p);
             }

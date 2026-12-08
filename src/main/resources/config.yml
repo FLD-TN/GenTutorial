@@ -5,6 +5,8 @@
 # đổi map không ảnh hưởng). Ai vào server cũng được ghi vào data.yml. Lần đầu cài plugin (chưa có data.yml): mọi người
 # đã từng vào server được ghi sẵn là not-started (người cũ, không tự học).
 # existing-players: true = người cũ (not-started) cũng tự bắt đầu khi vào. Ai cũng gõ /huongdan để bắt đầu được.
+# Chủ server 09/12/2026: "bắt đầu" = hiện menu chọn (gui.yml choice): đồng ý thì làm hướng dẫn + nhận quà, từ chối
+# thì thôi (không quà). Thoát game khi chưa chọn: vào lại hỏi tiếp. Menu chờ tải xong pack của server rồi mới mở.
 auto-start:
   new-players: true
   existing-players: false
