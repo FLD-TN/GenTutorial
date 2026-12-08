@@ -6,12 +6,15 @@
 # đã từng vào server được ghi sẵn là not-started (người cũ, không tự học).
 # existing-players: true = người cũ (not-started) cũng tự bắt đầu khi vào. Ai cũng gõ /huongdan để bắt đầu được.
 # Chủ server 09/12/2026: "bắt đầu" = hiện menu chọn (gui.yml choice): đồng ý thì làm hướng dẫn + nhận quà, từ chối
-# thì thôi (không quà). Thoát game khi chưa chọn: vào lại hỏi tiếp. Menu chờ tải xong pack của server rồi mới mở.
+# thì thôi (không quà). Thoát game khi chưa chọn: vào lại hỏi tiếp. Menu mở khi người chơi đi được choice-move-blocks.
 auto-start:
   new-players: true
   existing-players: false
   # chờ bao nhiêu giây sau khi vào mới bắt đầu
   delay-seconds: 3
+  # Menu chọn hướng dẫn không hẹn giờ: mở khi người mới đi được chừng này block tính từ chỗ vào game
+  # (bị dịch chuyển thì tính lại từ chỗ mới; đang tải pack thì đợi tải xong)
+  choice-move-blocks: 6
 
 # Số dòng trống trước và sau các dòng giải thích trong chat (để không lẫn với chat của người khác)
 chat-padding: 3

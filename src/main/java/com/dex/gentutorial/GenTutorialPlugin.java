@@ -192,26 +192,54 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
     /**
      * Owner 09/12/2026: the tutorial does not start by itself, a menu asks first (accept = tutorial + reward,
      * decline = no tutorial, no reward). The state "choosing" stays until a choice: leaving = asked again on join.
+     * Not on a timer: the menu opens once the player has walked choice-move-blocks from where he joined
+     * (teleports move that point), so no pack screen / join screen is covered.
      */
     void offerChoice(Player p, boolean now) {
         UUID u = p.getUniqueId();
         data.set(u, "name", p.getName());
         data.set(u, "state", "choosing");
         if (now) {
+            choiceAnchor.remove(u);
             ChoiceMenu.open(this, p);
             return;
         }
-        // wait while the resource pack is downloading / loading (max ~30 s), then open
-        int[] tries = {0};
-        Bukkit.getScheduler().runTaskTimer(this, task -> {
-            if (!p.isOnline() || !isChoosing(p)) {
-                task.cancel();
-                return;
-            }
-            if (packPending.contains(u) && tries[0]++ < 30) return;
-            task.cancel();
-            if (!(p.getOpenInventory().getTopInventory().getHolder() instanceof ChoiceMenu)) ChoiceMenu.open(this, p);
-        }, 0L, 20L);
+        choiceAnchor.putIfAbsent(u, p.getLocation());
+    }
+
+    /** where the player joined / was teleported to; walking choice-move-blocks away from it opens the choice */
+    private final Map<UUID, Location> choiceAnchor = new ConcurrentHashMap<>();
+    /** players who may get the choice (new / left without choosing), until the join check ran */
+    private final java.util.Set<UUID> choiceCandidates = ConcurrentHashMap.newKeySet();
+
+    @EventHandler(ignoreCancelled = true)
+    public void onChoiceMove(org.bukkit.event.player.PlayerMoveEvent event) {
+        Player p = event.getPlayer();
+        UUID u = p.getUniqueId();
+        Location from = choiceAnchor.get(u);
+        if (from == null || !event.hasChangedBlock()) return;
+        Location to = event.getTo();
+        if (from.getWorld() != to.getWorld()) {
+            choiceAnchor.put(u, to.clone());
+            return;
+        }
+        if (!isChoosing(p)) {
+            if (!choiceCandidates.contains(u)) choiceAnchor.remove(u);
+            return;
+        }
+        double need = Math.max(1, cfg.num("auto-start.choice-move-blocks", 6));
+        if (from.distanceSquared(to) < need * need) return;
+        // the pack is still downloading: wait for the next steps
+        if (packPending.contains(u)) return;
+        if (p.getOpenInventory().getTopInventory().getHolder() instanceof ChoiceMenu) return;
+        choiceAnchor.remove(u);
+        ChoiceMenu.open(this, p);
+    }
+
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
+    public void onChoiceTeleport(org.bukkit.event.player.PlayerTeleportEvent event) {
+        UUID u = event.getPlayer().getUniqueId();
+        if (choiceAnchor.containsKey(u)) choiceAnchor.put(u, event.getTo().clone());
     }
 
     boolean isChoosing(Player p) {
@@ -1038,10 +1066,17 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
         sendPack(p);
         // owner 27/11/2026: new = not in data.yml (not the world's playerdata, which a map change wipes)
         boolean first = !data.known(p.getUniqueId());
+        // the choice menu counts the walk from here (owner 09/12/2026: no fixed delay)
+        String st0 = data.get(p.getUniqueId(), "state");
+        if ("choosing".equals(st0) || st0 == null || st0.equals("not-started")) {
+            choiceAnchor.put(p.getUniqueId(), p.getLocation());
+            choiceCandidates.add(p.getUniqueId());
+        }
         Bukkit.getScheduler().runTaskLater(this, () -> {
             if (!p.isOnline() || sessions.containsKey(p.getUniqueId())) return;
             UUID u = p.getUniqueId();
             String st = state(u);
+            choiceCandidates.remove(u);
             data.set(u, "name", p.getName());
             if ("running".equals(st)) {
                 resume(p);
@@ -1120,6 +1155,8 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
         if (s != null) s.end();
         packLoaded.remove(event.getPlayer().getUniqueId());
         packPending.remove(event.getPlayer().getUniqueId());
+        choiceAnchor.remove(event.getPlayer().getUniqueId());
+        choiceCandidates.remove(event.getPlayer().getUniqueId());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
