@@ -111,11 +111,25 @@ public final class GenTutorialPlugin extends JavaPlugin implements Listener {
                 getLogger().warning("Could not register PlaceholderAPI expansion: " + t.getMessage());
             }
         }
-        for (Player p : Bukkit.getOnlinePlayers()) resume(p);
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            resume(p);
+            // reloaded (plugman) while a player had not chosen yet: walking opens the choice again
+            if (isChoosing(p)) choiceAnchor.put(p.getUniqueId(), p.getLocation());
+        }
     }
 
     @Override
     public void onDisable() {
+        // menus of this jar: closed before unload (after a plugman reload their clicks would no longer be cancelled)
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            Object h = p.getOpenInventory().getTopInventory().getHolder();
+            if (h instanceof ChoiceMenu m) {
+                m.chosen = true;
+                p.closeInventory();
+            } else if (h instanceof GuideMenu) {
+                p.closeInventory();
+            }
+        }
         GenMenuApi.setTutorialHook(null);
         data.save();
         for (Session s : sessions.values()) s.end();
